@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Browse the wall — unsent.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a class="logo" href="index.html">unsent.</a>
+    <nav>
+      <a href="browse.html" aria-current="page">Browse</a>
+      <a href="index.html#write">Write</a>
+      <button class="about-trigger" id="openAbout" type="button">About me</button>
+      <button class="theme" id="themeToggle" aria-label="Toggle theme">☾</button>
+    </nav>
+  </header>
+
+  <main class="browse-page">
+    <section class="browse-heading">
+      <div>
+        <div class="section-label">THE COMMUNITY</div>
+        <h1>Notes from the wall</h1>
+        <p>Little things people needed to say.</p>
+      </div>
+      <input class="search" id="browseSearch" type="search" placeholder="Search messages..." aria-label="Search messages">
+    </section>
+
+    <section class="browse-list" id="allMessages" aria-label="All messages">
+      <article class="note">
+        <div><p class="message">I hope life has been kinder to you lately. You deserve all the good things.</p></div>
+        <div class="song">A little reminder ♡</div>
+      </article>
+      <article class="note">
+        <div><p class="message">I still think about the little moments. I wonder if you remember them too.</p></div>
+        <div class="song">Somewhere in my thoughts</div>
+      </article>
+      <article class="note">
+        <div><p class="message">Whatever you're going through, I hope tomorrow feels a little lighter.</p></div>
+        <div class="song">With love, an anonymous stranger</div>
+      </article>
+      <article class="note">
+        <div><p class="message">We don't talk anymore, but I still wish you nothing but happiness.</p></div>
+        <div class="song">A memory worth keeping</div>
+      </article>
+      <article class="note">
+        <div><p class="message">You made it through days you thought you wouldn't survive. Keep going.</p></div>
+        <div class="song">A note to myself</div>
+      </article>
+      <article class="note">
+        <div><p class="message">I never found the right words to tell you how much you meant to me.</p></div>
+        <div class="song">Unsent, but never forgotten</div>
+      </article>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-logo">unsent.</div>
+    <p>Words that deserve a place to exist.</p>
+    <span>Made with a little feeling ♡</span>
+  </footer>
+
+  <dialog class="message-reader" id="messageReader" aria-label="Read message">
+    <article class="reader-note">
+      <p class="reader-message" id="readerMessage"></p>
+      <div class="reader-song" id="readerSong" hidden></div>
+      <div class="reader-signoff" id="readerSignoff" hidden></div>
+      <time class="reader-time" id="readerTime" hidden></time>
+      <audio id="readerAudio" preload="none"></audio>
+    </article>
+  </dialog>
+
+  <dialog class="message-dialog about-dialog" id="aboutDialog" aria-labelledby="aboutTitle">
+    <div class="dialog-panel">
+      <div class="dialog-header">
+        <div>
+          <div class="section-label">A LITTLE INTRO</div>
+          <h2 id="aboutTitle">About me</h2>
+        </div>
+        <button class="dialog-close" id="closeAbout" type="button" aria-label="Close about me">×</button>
+      </div>
+      <article class="about-note">
+        <div class="about-note-label">A NOTE FROM THE OWNER</div>
+        <p class="typed-intro" id="aboutText"></p>
+      </article>
+    </div>
+  </dialog>
+
+  <script src="about.js"></script>
+  <script src="reader.js"></script>
+  <script src="browse.js"></script>
+</body>
+</html>

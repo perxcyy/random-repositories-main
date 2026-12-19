@@ -18,7 +18,9 @@ Because sometimes, getting the words out is enough.
 
 Some things are better left unsent, but never left unspoken.
 
-— with love, perxcy.`;
+— with love, perxcy.
+
+I will improve this site some other time:>` ;
 let typingTimer;
 
 function showLatestText() {

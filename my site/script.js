@@ -1,3 +1,4 @@
+import { db, collection, addDoc, serverTimestamp, query, orderBy, onSnapshot } from "./firebase.js";
 
 /* =================================
    LIGHT AND DARK MODE
@@ -34,19 +35,9 @@ themeToggle.addEventListener('click', () => {
 
 const searchInput = document.getElementById('search');
 const notesContainer = document.getElementById('notes');
-const messageStorageKey = 'unsentMessages';
-
-function readSubmittedMessages() {
-  try {
-    const messages = JSON.parse(localStorage.getItem(messageStorageKey) || '[]');
-    return Array.isArray(messages) ? messages : [];
-  } catch {
-    return [];
-  }
-}
 
 function formatMessageDate(value) {
-  const date = new Date(value);
+  const date = value?.toDate ? value.toDate() : new Date(value);
   if (Number.isNaN(date.getTime())) return '';
 
   return new Intl.DateTimeFormat(undefined, {
@@ -88,7 +79,7 @@ function createNoteCard(messageText, songText = '', previewUrl = '', signoffText
   if (formattedDate) {
     const timestamp = document.createElement('time');
     timestamp.className = 'note-time';
-    timestamp.dateTime = createdAt;
+    timestamp.dateTime = createdAt?.toDate ? createdAt.toDate().toISOString() : new Date(createdAt).toISOString();
     timestamp.textContent = formattedDate;
     note.append(timestamp);
   }
@@ -96,16 +87,7 @@ function createNoteCard(messageText, songText = '', previewUrl = '', signoffText
   return note;
 }
 
-readSubmittedMessages().forEach(message => {
-  if (typeof message.text === 'string' && message.text.trim()) {
-    notesContainer.prepend(createNoteCard(message.text, message.song, message.previewUrl, message.signoff, message.createdAt));
-  }
-});
-
-const notes = Array.from(notesContainer.querySelectorAll('.note'));
 const notesPerRow = 3;
-
-notesContainer.replaceChildren();
 
 function createCarouselRow(rowNotes, prepend = false) {
   const row = document.createElement('div');
@@ -133,17 +115,39 @@ function createCarouselRow(rowNotes, prepend = false) {
   }
 }
 
-for (let index = 0; index < notes.length; index += notesPerRow) {
-  createCarouselRow(notes.slice(index, index + notesPerRow));
+onSnapshot(
+  query(collection(db, 'messages'), orderBy('createdAt', 'desc')),
+  snapshot => {
+    notesContainer.replaceChildren();
+    const notes = snapshot.docs
+      .map(document => document.data())
+      .filter(message => typeof message.message === 'string' && message.message.trim())
+      .map(message => createNoteCard(
+        message.message,
+        message.song || '',
+        message.previewUrl || '',
+        message.signoff || '',
+        message.createdAt
+      ));
+
+    for (let index = 0; index < notes.length; index += notesPerRow) {
+      createCarouselRow(notes.slice(index, index + notesPerRow));
+    }
+
+    applyMessageSearch(searchInput.value);
+  },
+  error => console.error('Unable to load messages from Firestore:', error)
+);
+
+function applyMessageSearch(queryText) {
+  const searchTerm = queryText.toLowerCase().trim();
+  notesContainer.querySelectorAll('.note').forEach(note => {
+    note.style.display = note.textContent.toLowerCase().includes(searchTerm) ? '' : 'none';
+  });
 }
 
 searchInput.addEventListener('input', (event) => {
-  const query = event.target.value.toLowerCase().trim();
-
-  notesContainer.querySelectorAll('.note').forEach(note => {
-    const message = note.textContent.toLowerCase();
-    note.style.display = message.includes(query) ? '' : 'none';
-  });
+  applyMessageSearch(event.target.value);
 });
 
 const messageDialog = document.getElementById('messageDialog');
@@ -271,28 +275,32 @@ clearSong.addEventListener('click', () => {
   clearSong.hidden = true;
 });
 
-messageForm.addEventListener('submit', event => {
+messageForm.addEventListener('submit', async event => {
   event.preventDefault();
 
   const formData = new FormData(messageForm);
-  const submittedMessage = {
-    text: formData.get('message').trim(),
-    song: formData.get('song').trim(),
-    previewUrl: formData.get('previewUrl').trim(),
-    signoff: formData.get('signoff').trim(),
-    createdAt: new Date().toISOString()
+  const text = formData.get('message');
+  const song = formData.get('song');
+  const previewUrl = formData.get('previewUrl');
+  const signoff = formData.get('signoff');
+  const payload = {
+    message: text.trim(),
+    createdAt: serverTimestamp()
   };
-  const submittedMessages = readSubmittedMessages();
-  submittedMessages.push(submittedMessage);
-  localStorage.setItem(messageStorageKey, JSON.stringify(submittedMessages));
 
-  const note = createNoteCard(submittedMessage.text, submittedMessage.song, submittedMessage.previewUrl, submittedMessage.signoff, submittedMessage.createdAt);
-  createCarouselRow([note], true);
+  if (song) payload.song = song;
+  if (previewUrl) payload.previewUrl = previewUrl;
+  if (signoff) payload.signoff = signoff;
+
+  try {
+    await addDoc(collection(db, 'messages'), payload);
+  } catch (error) {
+    console.error('Unable to save message to Firestore:', error);
+    window.alert('Your message could not be sent. Please try again.');
+    return;
+  }
 
   searchInput.value = '';
-  notesContainer.querySelectorAll('.note').forEach(item => {
-    item.style.display = '';
-  });
 
   messageForm.reset();
   selectedSongLabel.textContent = 'No song selected';

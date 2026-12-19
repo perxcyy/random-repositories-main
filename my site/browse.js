@@ -1,3 +1,5 @@
+import { db, collection, query, orderBy, onSnapshot } from './firebase.js';
+
 const browseThemeToggle = document.getElementById('themeToggle');
 const browseSearch = document.getElementById('browseSearch');
 const allMessages = document.getElementById('allMessages');
@@ -17,7 +19,7 @@ browseThemeToggle.addEventListener('click', () => {
 });
 
 function formatMessageDate(value) {
-  const date = new Date(value);
+  const date = value?.toDate ? value.toDate() : new Date(value);
   if (Number.isNaN(date.getTime())) return '';
 
   return new Intl.DateTimeFormat(undefined, {
@@ -26,11 +28,14 @@ function formatMessageDate(value) {
   }).format(date);
 }
 
-try {
-  const submittedMessages = JSON.parse(localStorage.getItem('unsentMessages') || '[]');
-  if (Array.isArray(submittedMessages)) {
-    submittedMessages.forEach(entry => {
-      if (typeof entry.text !== 'string' || !entry.text.trim()) return;
+onSnapshot(
+  query(collection(db, 'messages'), orderBy('createdAt', 'desc')),
+  snapshot => {
+    allMessages.replaceChildren();
+
+    snapshot.docs.forEach(document => {
+      const entry = document.data();
+      if (typeof entry.message !== 'string' || !entry.message.trim()) return;
 
       const note = document.createElement('article');
       const content = document.createElement('div');
@@ -42,7 +47,7 @@ try {
       note.setAttribute('aria-haspopup', 'dialog');
       note.dataset.previewUrl = typeof entry.previewUrl === 'string' ? entry.previewUrl : '';
       message.className = 'message';
-      message.textContent = entry.text;
+      message.textContent = entry.message;
       content.append(message);
       note.append(content);
 
@@ -60,25 +65,29 @@ try {
         note.append(signoff);
       }
 
+      const timestampValue = entry.createdAt?.toDate ? entry.createdAt.toDate().toISOString() : '';
       const formattedDate = formatMessageDate(entry.createdAt);
       if (formattedDate) {
         const timestamp = document.createElement('time');
         timestamp.className = 'note-time';
-        timestamp.dateTime = entry.createdAt;
+        timestamp.dateTime = timestampValue;
         timestamp.textContent = formattedDate;
         note.append(timestamp);
       }
 
-      allMessages.prepend(note);
+      allMessages.append(note);
     });
-  }
-} catch {
-  // Ignore malformed local demo data and keep the sample wall available.
+
+    applyBrowseSearch(browseSearch.value);
+  },
+  error => console.error('Unable to load messages from Firestore:', error)
+);
+
+function applyBrowseSearch(value) {
+  const searchTerm = value.toLowerCase().trim();
+  allMessages.querySelectorAll('.note').forEach(note => {
+    note.hidden = !note.textContent.toLowerCase().includes(searchTerm);
+  });
 }
 
-browseSearch.addEventListener('input', event => {
-  const query = event.target.value.toLowerCase().trim();
-  allMessages.querySelectorAll('.note').forEach(note => {
-    note.hidden = !note.textContent.toLowerCase().includes(query);
-  });
-});
+browseSearch.addEventListener('input', event => applyBrowseSearch(event.target.value));

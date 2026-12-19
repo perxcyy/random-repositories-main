@@ -4,7 +4,7 @@ const browseThemeToggle = document.getElementById('themeToggle');
 const browseSearch = document.getElementById('browseSearch');
 const allMessages = document.getElementById('allMessages');
 
-if (localStorage.getItem('theme') === 'dark') {
+if (localStorage.getItem('theme') !== 'light') {
   document.body.classList.add('dark');
   browseThemeToggle.textContent = '☀';
 } else {

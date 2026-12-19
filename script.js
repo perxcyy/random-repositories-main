@@ -8,7 +8,7 @@ const themeToggle = document.getElementById('themeToggle');
 
 const savedTheme = localStorage.getItem('theme');
 
-if (savedTheme === 'dark') {
+if (savedTheme !== 'light') {
   document.body.classList.add('dark');
   themeToggle.textContent = '☀';
 } else {

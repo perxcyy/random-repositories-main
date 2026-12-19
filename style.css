@@ -22,9 +22,9 @@ body.dark {
 }
 
 
-/* =================================
+/* ================================
    GLOBAL STYLES
-================================= */
+================================ */
 
 * {
   box-sizing: border-box;
@@ -355,7 +355,9 @@ nav a:hover {
   border: 1px solid var(--border);
 
   padding: 27px;
-  min-height: 210px;
+  height: 230px;
+  min-height: 230px;
+  overflow: hidden;
 
   display: flex;
   flex-direction: column;
@@ -784,6 +786,14 @@ nav a:hover {
   overflow-wrap: anywhere;
 }
 
+.note .message {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
 .song,
 .sign-off {
   color: var(--accent);
@@ -806,7 +816,12 @@ nav a:hover {
 }
 
 .note-time {
-  align-self: flex-end;
+  align-self: flex-start;
+  flex: 0 0 auto;
+  margin-top: auto;
+  padding-top: 8px;
+  padding-bottom: 3px;
+  white-space: nowrap;
 }
 
 .reader-time[hidden] {
@@ -925,7 +940,8 @@ footer span {
   }
 
   .note {
-    min-height: 190px;
+    height: 230px;
+    min-height: 230px;
   }
 
   .message {

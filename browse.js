@@ -33,8 +33,8 @@ onSnapshot(
   snapshot => {
     allMessages.replaceChildren();
 
-    snapshot.docs.forEach(document => {
-      const entry = document.data();
+    snapshot.docs.forEach(docSnap => {
+      const entry = docSnap.data();
       if (typeof entry.message !== 'string' || !entry.message.trim()) return;
 
       const note = document.createElement('article');

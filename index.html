@@ -14,7 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 
   <!-- CSS -->
-  <link rel="stylesheet" href="style.css?v=20261221-weekly-rank3">
+  <link rel="stylesheet" href="style.css?v=20261221-empty-song">
 </head>
 
 <body>
@@ -130,12 +130,27 @@
         <p id="weeklyHighlightsDescription">See the most-used song and sign-off on public notes from the past seven days.</p>
       </div>
 
-      <div class="weekly-highlights-grid">
+      <div class="weekly-highlights-grid" id="weeklyHighlightsGrid">
         <article class="weekly-highlight-card weekly-song-card" id="weeklySongCard" hidden>
-          <div class="weekly-song-list-heading">
+          <div class="weekly-song-list-heading" id="weeklySongListHeading">
             <span class="weekly-song-rank">This week's top songs</span>
           </div>
           <ol class="weekly-song-list" id="weeklySongList"></ol>
+          <div class="weekly-song-empty-state" id="weeklySongEmptyState" hidden>
+            <div class="weekly-song-empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+                <circle cx="26" cy="35" r="17"></circle>
+                <circle cx="26" cy="35" r="4"></circle>
+                <path d="M15 27a13 13 0 0 1 6-5"></path>
+                <path d="M43 37V15l12-3v22"></path>
+                <path d="M43 15l12-3"></path>
+                <ellipse cx="39" cy="41" rx="4" ry="3"></ellipse>
+                <ellipse cx="51" cy="38" rx="4" ry="3"></ellipse>
+                <path d="M8 56 57 7"></path>
+              </svg>
+            </div>
+            <p id="weeklySongEmptyMessage"></p>
+          </div>
           <p class="weekly-song-preview-status" id="weeklySongPreviewStatus" role="status" aria-live="polite" hidden></p>
         </article>
 
@@ -372,7 +387,7 @@
   <!-- JAVASCRIPT -->
   <script src="about.js"></script>
   <script src="reader.js"></script>
-  <script type="module" src="script.js?v=20261221-weekly-rank3"></script>
+  <script type="module" src="script.js?v=20261221-empty-song"></script>
 
 </body>
 </html>

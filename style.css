@@ -287,6 +287,11 @@ nav a:hover {
   margin: 0 auto;
 }
 
+.weekly-highlights-grid.has-empty-song {
+  grid-template-columns: minmax(0, 760px);
+  justify-content: center;
+}
+
 .weekly-highlight-card {
   position: relative;
   display: grid;
@@ -308,6 +313,47 @@ nav a:hover {
   display: block;
   min-height: 0;
   padding: 0;
+}
+
+.weekly-song-card.is-empty {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  min-height: clamp(420px, 72vh, 620px);
+  padding: 32px;
+}
+
+.weekly-song-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 25px;
+  width: min(100%, 520px);
+  text-align: center;
+}
+
+.weekly-song-empty-state[hidden] {
+  display: none;
+}
+
+.weekly-song-empty-icon {
+  width: 82px;
+  height: 82px;
+  color: var(--muted);
+  opacity: .7;
+}
+
+.weekly-song-empty-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.weekly-song-empty-state p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.6;
 }
 
 .weekly-song-list-heading {
@@ -1622,6 +1668,10 @@ footer span {
   .steps-grid,
   .faq-grid {
     grid-template-columns: 1fr;
+  }
+
+  .weekly-highlights-grid.has-empty-song {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

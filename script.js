@@ -213,9 +213,13 @@ const wallTitle = document.getElementById('wallTitle');
 const faqSection = document.getElementById('faqSection');
 const weeklyHighlightsScope = document.getElementById('weeklyHighlightsScope');
 const weeklyHighlightsDescription = document.getElementById('weeklyHighlightsDescription');
+const weeklyHighlightsGrid = document.getElementById('weeklyHighlightsGrid');
 const weeklySongCard = document.getElementById('weeklySongCard');
 const weeklySongStatus = document.getElementById('weeklySongStatus');
 const weeklySongList = document.getElementById('weeklySongList');
+const weeklySongListHeading = document.getElementById('weeklySongListHeading');
+const weeklySongEmptyState = document.getElementById('weeklySongEmptyState');
+const weeklySongEmptyMessage = document.getElementById('weeklySongEmptyMessage');
 const weeklySongPreviewStatus = document.getElementById('weeklySongPreviewStatus');
 const weeklySenderCard = document.getElementById('weeklySenderCard');
 const weeklySenderStatus = document.getElementById('weeklySenderStatus');
@@ -381,6 +385,8 @@ function subscribeToFeed(targetQuery, errorMessage) {
       wallStatus.textContent = errorMessage;
       wallStatus.hidden = false;
       weeklySongCard.hidden = true;
+      weeklySongCard.classList.remove('is-empty');
+      weeklyHighlightsGrid.classList.remove('has-empty-song');
       weeklySenderCard.hidden = true;
       weeklySongStatus.textContent = "This wall's weekly activity is unavailable right now.";
       weeklySongStatus.hidden = false;
@@ -423,8 +429,13 @@ weeklySongPreviewAudio.addEventListener('error', () => {
 
 function prepareWeeklyActivity() {
   stopWeeklySongPreview();
+  weeklyHighlightsGrid.classList.remove('has-empty-song');
   weeklySongCard.hidden = true;
+  weeklySongCard.classList.remove('is-empty');
   weeklySenderCard.hidden = true;
+  weeklySongListHeading.hidden = false;
+  weeklySongList.hidden = false;
+  weeklySongEmptyState.hidden = true;
   weeklySongStatus.hidden = false;
   weeklySenderStatus.hidden = false;
   weeklySongStatus.textContent = "Loading this week's song activity...";
@@ -619,15 +630,26 @@ function renderWeeklyActivity(messages) {
     .sort((first, second) => second.count - first.count || first.trackName.localeCompare(second.trackName))
     .slice(0, 3);
   if (topSongs.length) {
+    weeklyHighlightsGrid.classList.remove('has-empty-song');
+    weeklySongCard.classList.remove('is-empty');
+    weeklySongListHeading.hidden = false;
+    weeklySongList.hidden = false;
+    weeklySongEmptyState.hidden = true;
     renderWeeklySongs(topSongs);
     weeklySongCard.hidden = false;
     weeklySongStatus.hidden = true;
   } else {
-    weeklySongCard.hidden = true;
-    weeklySongStatus.textContent = isProfileView
+    weeklyHighlightsGrid.classList.add('has-empty-song');
+    weeklySongCard.classList.add('is-empty');
+    weeklySongListHeading.hidden = true;
+    weeklySongList.replaceChildren();
+    weeklySongList.hidden = true;
+    weeklySongEmptyMessage.textContent = isProfileView
       ? 'No songs have been added to messages on this wall in the last seven days.'
       : "No songs have been added to public notes in the last seven days.";
-    weeklySongStatus.hidden = false;
+    weeklySongEmptyState.hidden = false;
+    weeklySongCard.hidden = false;
+    weeklySongStatus.hidden = true;
   }
 
   const topSenders = Array.from(signoffs.values())

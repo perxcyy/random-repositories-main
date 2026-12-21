@@ -14,7 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 
   <!-- CSS -->
-  <link rel="stylesheet" href="style.css?v=20261221-landing">
+  <link rel="stylesheet" href="style.css?v=20261221-weekly-sender">
 </head>
 
 <body>
@@ -127,23 +127,36 @@
       <div class="site-section-heading">
         <div class="eyebrow">FROM THE FREEDOM WALL</div>
         <h2 id="weeklySongHeading">Most sent this week</h2>
-        <p>See which song appears most often in public notes from the past seven days.</p>
+        <p>See the most-used song and sign-off on public notes from the past seven days.</p>
       </div>
 
-      <article class="weekly-song-card" id="weeklySongCard" hidden>
-        <img id="weeklySongArtwork" alt="" hidden>
-        <div class="weekly-song-details">
-          <span class="weekly-song-rank">This week's top song</span>
-          <h3 id="weeklySongTitle"></h3>
-          <p id="weeklySongArtist"></p>
-          <p class="weekly-song-count" id="weeklySongCount"></p>
-          <div class="weekly-song-actions">
-            <a class="secondary" id="weeklySongLink" target="_blank" rel="noopener noreferrer" hidden>Open track</a>
-            <button class="primary" id="useWeeklySong" type="button" disabled>Use this song</button>
+      <div class="weekly-highlights-grid">
+        <article class="weekly-highlight-card weekly-song-card" id="weeklySongCard" hidden>
+          <img id="weeklySongArtwork" alt="" hidden>
+          <div class="weekly-song-details">
+            <span class="weekly-song-rank">This week's top song</span>
+            <h3 id="weeklySongTitle"></h3>
+            <p id="weeklySongArtist"></p>
+            <p class="weekly-song-count" id="weeklySongCount"></p>
+            <div class="weekly-song-actions">
+              <a class="secondary" id="weeklySongLink" target="_blank" rel="noopener noreferrer" hidden>Open track</a>
+              <button class="primary" id="useWeeklySong" type="button" disabled>Use this song</button>
+            </div>
           </div>
-        </div>
-      </article>
+        </article>
+
+        <article class="weekly-highlight-card weekly-sender-card" id="weeklySenderCard" hidden>
+          <div class="weekly-sender-symbol" aria-hidden="true">✦</div>
+          <div class="weekly-song-details">
+            <span class="weekly-song-rank">Most messages signed by</span>
+            <h3 id="weeklySenderName"></h3>
+            <p class="weekly-song-count" id="weeklySenderCount"></p>
+            <p class="weekly-sender-note">Based on sign-off text; sender identities are not verified.</p>
+          </div>
+        </article>
+      </div>
       <p class="section-status" id="weeklySongStatus" role="status" aria-live="polite">Loading this week's song activity...</p>
+      <p class="section-status" id="weeklySenderStatus" role="status" aria-live="polite">Loading sign-off activity...</p>
     </section>
 
     <section class="site-section how-it-works" aria-labelledby="howItWorksHeading">
@@ -172,7 +185,7 @@
       </ol>
     </section>
 
-    <section class="site-section faq-section" aria-labelledby="faqHeading">
+    <section class="site-section faq-section" id="faqSection" aria-labelledby="faqHeading">
       <div class="site-section-heading">
         <div class="eyebrow">GOOD TO KNOW</div>
         <h2 id="faqHeading">Questions people ask</h2>
@@ -364,7 +377,7 @@
   <!-- JAVASCRIPT -->
   <script src="about.js"></script>
   <script src="reader.js"></script>
-  <script type="module" src="script.js?v=20261221-landing"></script>
+  <script type="module" src="script.js?v=20261221-weekly-sender"></script>
 
 </body>
 </html>

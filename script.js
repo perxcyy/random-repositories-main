@@ -12,7 +12,6 @@ import {
   writeBatch,
   serverTimestamp,
   query,
-  where,
   orderBy,
   onSnapshot
 } from "./firebase.js?v=20261221-landing";
@@ -216,23 +215,18 @@ const weeklyHighlightsScope = document.getElementById('weeklyHighlightsScope');
 const weeklyHighlightsDescription = document.getElementById('weeklyHighlightsDescription');
 const weeklySongCard = document.getElementById('weeklySongCard');
 const weeklySongStatus = document.getElementById('weeklySongStatus');
-const weeklySongArtwork = document.getElementById('weeklySongArtwork');
-const weeklySongTitle = document.getElementById('weeklySongTitle');
-const weeklySongArtist = document.getElementById('weeklySongArtist');
-const weeklySongCount = document.getElementById('weeklySongCount');
-const weeklySongLink = document.getElementById('weeklySongLink');
-const useWeeklySongButton = document.getElementById('useWeeklySong');
+const weeklySongList = document.getElementById('weeklySongList');
+const weeklySongPreviewStatus = document.getElementById('weeklySongPreviewStatus');
 const weeklySenderCard = document.getElementById('weeklySenderCard');
 const weeklySenderStatus = document.getElementById('weeklySenderStatus');
-const weeklySenderName = document.getElementById('weeklySenderName');
-const weeklySenderCount = document.getElementById('weeklySenderCount');
+const weeklySenderList = document.getElementById('weeklySenderList');
 const messageDestinationNotice = document.getElementById('messageDestinationNotice');
 const messageDestinationLabel = document.getElementById('messageDestinationLabel');
 const dialogTitle = document.getElementById('dialogTitle');
 let unsubscribeFeed = null;
-let unsubscribeWeeklyActivity = null;
 let feedGeneration = 0;
-let weeklySong = null;
+const weeklySongPreviewAudio = new Audio();
+let activeWeeklyPreviewButton = null;
 
 function formatMessageDate(value) {
   const date = value?.toDate ? value.toDate() : new Date(value);
@@ -370,12 +364,15 @@ function subscribeToFeed(targetQuery, errorMessage) {
   searchInput.value = '';
   wallStatus.textContent = 'Loading messages...';
   wallStatus.hidden = false;
+  prepareWeeklyActivity();
 
   unsubscribeFeed = onSnapshot(
     targetQuery,
     snapshot => {
       if (generation !== feedGeneration) return;
-      renderNotes(snapshot.docs.map(document => document.data()));
+      const messages = snapshot.docs.map(document => document.data());
+      renderNotes(messages);
+      renderWeeklyActivity(messages);
     },
     error => {
       if (generation !== feedGeneration) return;
@@ -383,6 +380,11 @@ function subscribeToFeed(targetQuery, errorMessage) {
       notesContainer.replaceChildren();
       wallStatus.textContent = errorMessage;
       wallStatus.hidden = false;
+      weeklySongCard.hidden = true;
+      weeklySenderCard.hidden = true;
+      weeklySongStatus.textContent = "This wall's weekly activity is unavailable right now.";
+      weeklySongStatus.hidden = false;
+      weeklySenderStatus.hidden = true;
     }
   );
 }
@@ -401,121 +403,247 @@ function subscribeToInbox(uid) {
   );
 }
 
-function subscribeToWeeklyActivity() {
-  if (unsubscribeWeeklyActivity) unsubscribeWeeklyActivity();
+function stopWeeklySongPreview() {
+  weeklySongPreviewAudio.pause();
+  if (activeWeeklyPreviewButton) {
+    setWeeklyPreviewButton(activeWeeklyPreviewButton, false);
+    activeWeeklyPreviewButton = null;
+  }
+}
+
+weeklySongPreviewAudio.addEventListener('ended', stopWeeklySongPreview);
+weeklySongPreviewAudio.addEventListener('error', () => {
+  if (!activeWeeklyPreviewButton) return;
+  const songTitle = activeWeeklyPreviewButton.dataset.songTitle || 'the selected song';
+  stopWeeklySongPreview();
+  weeklySongPreviewStatus.textContent = `Unable to load the preview for "${songTitle}".`;
+  weeklySongPreviewStatus.hidden = false;
+  console.error(`Unable to load the preview for "${songTitle}".`);
+});
+
+function prepareWeeklyActivity() {
+  stopWeeklySongPreview();
   weeklySongCard.hidden = true;
   weeklySenderCard.hidden = true;
   weeklySongStatus.hidden = false;
   weeklySenderStatus.hidden = false;
   weeklySongStatus.textContent = "Loading this week's song activity...";
   weeklySenderStatus.textContent = "Loading sign-off activity...";
-  useWeeklySongButton.disabled = true;
+  weeklySongList.replaceChildren();
+  weeklySenderList.replaceChildren();
+  weeklySongPreviewStatus.hidden = true;
   weeklyHighlightsScope.textContent = isProfileView ? 'FROM THIS WALL' : 'FROM THE FREEDOM WALL';
   weeklyHighlightsDescription.textContent = isProfileView
-    ? 'See the most-used song and sign-off on messages sent to this account in the past seven days.'
-    : 'See the most-used song and sign-off on public notes from the past seven days.';
-  const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-  const messageCollection = isProfileView
-    ? collection(db, 'users', profileUid, 'inbox')
-    : collection(db, 'messages');
-  const weeklyMessages = query(
-    messageCollection,
-    where('createdAt', '>=', weekAgo),
-    orderBy('createdAt', 'desc')
-  );
+    ? "Top songs are ranked from this week's messages; sign-offs are ranked across all messages on this account wall."
+    : "Top songs are ranked from this week's public notes; sign-offs are ranked across the public Freedom Wall.";
+}
 
-  unsubscribeWeeklyActivity = onSnapshot(
-    weeklyMessages,
-    snapshot => {
-      const songs = new Map();
-      const signoffs = new Map();
-      snapshot.forEach(messageSnapshot => {
-        const message = messageSnapshot.data();
-        const signoff = typeof message.signoff === 'string' ? message.signoff.trim() : '';
-        if (signoff) {
-          const signoffKey = signoff.toLocaleLowerCase();
-          const sender = signoffs.get(signoffKey) || { name: signoff, count: 0 };
-          sender.count += 1;
-          signoffs.set(signoffKey, sender);
+function setWeeklyPreviewButton(button, isPlaying) {
+  button.textContent = isPlaying ? 'Ⅱ' : '▶';
+  button.setAttribute('aria-pressed', String(isPlaying));
+  button.setAttribute(
+    'aria-label',
+    `${isPlaying ? 'Pause' : 'Play'} preview of ${button.dataset.songTitle}`
+  );
+}
+
+function renderWeeklySongs(songs) {
+  weeklySongList.replaceChildren();
+  songs.forEach((song, index) => {
+    const row = document.createElement('li');
+    row.className = 'weekly-song-entry';
+    if (index === 0) row.classList.add('is-featured');
+
+    const rank = document.createElement('span');
+    rank.className = 'weekly-song-number';
+    rank.textContent = `#${index + 1}`;
+
+    const artwork = document.createElement('div');
+    artwork.className = 'weekly-song-artwork';
+    if (song.artworkUrl100) {
+      const image = document.createElement('img');
+      image.src = song.artworkUrl100;
+      image.alt = '';
+      artwork.append(image);
+    } else {
+      artwork.textContent = '♫';
+      artwork.setAttribute('aria-hidden', 'true');
+    }
+
+    const details = document.createElement('div');
+    details.className = 'weekly-song-info';
+    const title = document.createElement('h3');
+    title.textContent = song.trackName;
+    const artist = document.createElement('p');
+    artist.textContent = song.artistName || 'Unknown artist';
+    const count = document.createElement('p');
+    count.className = 'weekly-song-count';
+    count.textContent = isProfileView
+      ? `${song.count} note${song.count === 1 ? '' : 's'} on this wall this week`
+      : `${song.count} public note${song.count === 1 ? '' : 's'} this week`;
+    details.append(title, artist, count);
+
+    const controls = document.createElement('div');
+    controls.className = 'weekly-song-controls';
+    const previewButton = document.createElement('button');
+    previewButton.className = 'weekly-song-preview';
+    previewButton.type = 'button';
+    previewButton.textContent = '▶';
+    previewButton.dataset.songTitle = song.trackName;
+    previewButton.disabled = !song.previewUrl;
+    previewButton.setAttribute('aria-pressed', 'false');
+    previewButton.setAttribute(
+      'aria-label',
+      song.previewUrl ? `Play preview of ${song.trackName}` : `No preview available for ${song.trackName}`
+    );
+    if (song.previewUrl) {
+      previewButton.addEventListener('click', async () => {
+        weeklySongPreviewStatus.hidden = true;
+        if (activeWeeklyPreviewButton === previewButton) {
+          stopWeeklySongPreview();
+          return;
         }
 
-        const title = typeof message.songTitle === 'string' && message.songTitle.trim()
-          ? message.songTitle.trim()
-          : typeof message.song === 'string'
-            ? message.song.trim()
-            : '';
-        if (!title) return;
-
-        const artist = typeof message.songArtist === 'string' ? message.songArtist.trim() : '';
-        const key = `${title.toLocaleLowerCase()}|${artist.toLocaleLowerCase()}`;
-        const song = songs.get(key) || {
-          trackName: title,
-          artistName: artist,
-          previewUrl: '',
-          artworkUrl100: '',
-          trackViewUrl: '',
-          count: 0
-        };
-        song.count += 1;
-        if (!song.previewUrl && typeof message.previewUrl === 'string') song.previewUrl = message.previewUrl;
-        if (!song.artworkUrl100 && typeof message.artworkUrl === 'string') song.artworkUrl100 = message.artworkUrl;
-        if (!song.trackViewUrl && typeof message.trackUrl === 'string') song.trackViewUrl = message.trackUrl;
-        songs.set(key, song);
+        stopWeeklySongPreview();
+        weeklySongPreviewAudio.src = song.previewUrl;
+        weeklySongPreviewAudio.load();
+        activeWeeklyPreviewButton = previewButton;
+        setWeeklyPreviewButton(previewButton, true);
+        try {
+          await weeklySongPreviewAudio.play();
+        } catch (error) {
+          console.error(`Unable to play the preview for "${song.trackName}":`, error);
+          stopWeeklySongPreview();
+          weeklySongPreviewStatus.textContent = 'This song preview could not be played. Please try again later.';
+          weeklySongPreviewStatus.hidden = false;
+        }
       });
-
-      weeklySong = Array.from(songs.values()).sort((first, second) =>
-        second.count - first.count || first.trackName.localeCompare(second.trackName)
-      )[0] || null;
-
-      if (!weeklySong) {
-        weeklySongCard.hidden = true;
-        weeklySongStatus.textContent = isProfileView
-          ? 'No songs have been added to messages on this wall in the last seven days.'
-          : "No songs have been added to public notes in the last seven days. Pick one to start this week's list.";
-        weeklySongStatus.hidden = false;
-      } else {
-        weeklySongTitle.textContent = weeklySong.trackName;
-        weeklySongArtist.textContent = weeklySong.artistName;
-        weeklySongCount.textContent = isProfileView
-          ? `${weeklySong.count} note${weeklySong.count === 1 ? '' : 's'} on this wall this week`
-          : `${weeklySong.count} public note${weeklySong.count === 1 ? '' : 's'} this week`;
-        weeklySongArtwork.hidden = !weeklySong.artworkUrl100;
-        if (weeklySong.artworkUrl100) weeklySongArtwork.src = weeklySong.artworkUrl100;
-        weeklySongLink.hidden = !weeklySong.trackViewUrl;
-        if (weeklySong.trackViewUrl) weeklySongLink.href = weeklySong.trackViewUrl;
-        useWeeklySongButton.disabled = false;
-        weeklySongCard.hidden = false;
-        weeklySongStatus.hidden = true;
-      }
-
-      const topSender = Array.from(signoffs.values()).sort((first, second) =>
-        second.count - first.count || first.name.localeCompare(second.name)
-      )[0] || null;
-
-      if (!topSender) {
-        weeklySenderCard.hidden = true;
-        weeklySenderStatus.textContent = isProfileView
-          ? 'No messages on this wall were signed by name in the last seven days.'
-          : 'No public notes were signed by name in the last seven days.';
-        weeklySenderStatus.hidden = false;
-      } else {
-        weeklySenderName.textContent = topSender.name;
-        weeklySenderCount.textContent = isProfileView
-          ? `${topSender.count} note${topSender.count === 1 ? '' : 's'} on this wall this week`
-          : `${topSender.count} public note${topSender.count === 1 ? '' : 's'} this week`;
-        weeklySenderCard.hidden = false;
-        weeklySenderStatus.hidden = true;
-      }
-    },
-    error => {
-      console.error("Unable to load this week's wall activity:", error);
-      weeklySongCard.hidden = true;
-      weeklySenderCard.hidden = true;
-      weeklySongStatus.textContent = "This wall's weekly activity is unavailable right now.";
-      weeklySongStatus.hidden = false;
-      weeklySenderStatus.hidden = true;
     }
-  );
+    controls.append(previewButton);
+
+    if (song.trackViewUrl) {
+      const trackLink = document.createElement('a');
+      trackLink.className = 'secondary weekly-song-track-link';
+      trackLink.href = song.trackViewUrl;
+      trackLink.target = '_blank';
+      trackLink.rel = 'noopener noreferrer';
+      trackLink.textContent = 'Open track';
+      controls.append(trackLink);
+    }
+
+    const useButton = document.createElement('button');
+    useButton.className = 'primary';
+    useButton.type = 'button';
+    useButton.textContent = 'Use this song';
+    useButton.addEventListener('click', () => {
+      selectSongForMessage(song);
+      messageDialog.showModal();
+    });
+    controls.append(useButton);
+    row.append(rank, artwork, details, controls);
+    weeklySongList.append(row);
+  });
+}
+
+function renderWeeklySenders(senders) {
+  weeklySenderList.replaceChildren();
+  senders.forEach((sender, index) => {
+    const row = document.createElement('li');
+    row.className = 'weekly-sender-entry';
+
+    const rank = document.createElement('span');
+    rank.className = 'weekly-sender-rank';
+    rank.textContent = `#${index + 1}`;
+
+    const name = document.createElement('strong');
+    name.className = 'weekly-sender-name';
+    name.textContent = sender.name;
+
+    const count = document.createElement('span');
+    count.className = 'weekly-sender-count';
+    count.textContent = isProfileView
+      ? `${sender.count} message${sender.count === 1 ? '' : 's'} on this wall`
+      : `${sender.count} public message${sender.count === 1 ? '' : 's'}`;
+
+    row.append(rank, name, count);
+    weeklySenderList.append(row);
+  });
+}
+
+function renderWeeklyActivity(messages) {
+  stopWeeklySongPreview();
+  weeklySongPreviewStatus.hidden = true;
+  const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const songs = new Map();
+  const signoffs = new Map();
+
+  messages.forEach(message => {
+    const signoff = typeof message.signoff === 'string' ? message.signoff.trim() : '';
+    if (signoff) {
+      const signoffKey = signoff.toLocaleLowerCase();
+      const sender = signoffs.get(signoffKey) || { name: signoff, count: 0 };
+      sender.count += 1;
+      signoffs.set(signoffKey, sender);
+    }
+
+    const createdAt = message.createdAt?.toDate
+      ? message.createdAt.toDate()
+      : new Date(message.createdAt);
+    if (Number.isNaN(createdAt.getTime()) || createdAt.getTime() < weekAgo) return;
+
+    const title = typeof message.songTitle === 'string' && message.songTitle.trim()
+      ? message.songTitle.trim()
+      : typeof message.song === 'string'
+        ? message.song.trim()
+        : '';
+    if (!title) return;
+
+    const artist = typeof message.songArtist === 'string' ? message.songArtist.trim() : '';
+    const key = `${title.toLocaleLowerCase()}|${artist.toLocaleLowerCase()}`;
+    const song = songs.get(key) || {
+      trackName: title,
+      artistName: artist,
+      previewUrl: '',
+      artworkUrl100: '',
+      trackViewUrl: '',
+      count: 0
+    };
+    song.count += 1;
+    if (!song.previewUrl && typeof message.previewUrl === 'string') song.previewUrl = message.previewUrl;
+    if (!song.artworkUrl100 && typeof message.artworkUrl === 'string') song.artworkUrl100 = message.artworkUrl;
+    if (!song.trackViewUrl && typeof message.trackUrl === 'string') song.trackViewUrl = message.trackUrl;
+    songs.set(key, song);
+  });
+
+  const topSongs = Array.from(songs.values())
+    .sort((first, second) => second.count - first.count || first.trackName.localeCompare(second.trackName))
+    .slice(0, 3);
+  if (topSongs.length) {
+    renderWeeklySongs(topSongs);
+    weeklySongCard.hidden = false;
+    weeklySongStatus.hidden = true;
+  } else {
+    weeklySongCard.hidden = true;
+    weeklySongStatus.textContent = isProfileView
+      ? 'No songs have been added to messages on this wall in the last seven days.'
+      : "No songs have been added to public notes in the last seven days.";
+    weeklySongStatus.hidden = false;
+  }
+
+  const topSenders = Array.from(signoffs.values())
+    .sort((first, second) => second.count - first.count || first.name.localeCompare(second.name))
+    .slice(0, 3);
+  if (topSenders.length) {
+    renderWeeklySenders(topSenders);
+    weeklySenderCard.hidden = false;
+    weeklySenderStatus.hidden = true;
+  } else {
+    weeklySenderCard.hidden = true;
+    weeklySenderStatus.textContent = isProfileView
+      ? 'No messages on this wall have a sign-off yet.'
+      : 'No public messages have a sign-off yet.';
+    weeklySenderStatus.hidden = false;
+  }
 }
 
 onAuthStateChanged(auth, user => {
@@ -562,8 +690,6 @@ onAuthStateChanged(auth, user => {
     wallTitle.textContent = 'Notes from everyone';
     subscribeToWall();
   }
-
-  subscribeToWeeklyActivity();
 });
 
 function applyMessageSearch(queryText) {
@@ -615,12 +741,6 @@ function selectSongForMessage(track) {
   songPicker.hidden = true;
   document.getElementById('openSongPicker').setAttribute('aria-expanded', 'false');
 }
-
-useWeeklySongButton.addEventListener('click', () => {
-  if (!weeklySong) return;
-  selectSongForMessage(weeklySong);
-  messageDialog.showModal();
-});
 
 if (isProfileView) {
   messageDestinationLabel.textContent = 'A NOTE FOR THIS ACCOUNT';

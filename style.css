@@ -303,21 +303,118 @@ nav a:hover {
   box-shadow: 0 18px 55px rgb(0 0 0 / 8%);
 }
 
-.weekly-song-card {
-  grid-template-columns: 90px minmax(0, 1fr);
-}
-
+.weekly-song-card,
 .weekly-sender-card {
-  grid-template-columns: 48px minmax(0, 1fr);
-  gap: 18px;
+  display: block;
+  min-height: 0;
+  padding: 0;
 }
 
-.weekly-song-card > img {
-  width: 90px;
-  height: 90px;
-  border-radius: 12px;
-  object-fit: cover;
+.weekly-song-list-heading {
+  padding: 19px 20px 15px;
+}
+
+.weekly-song-list,
+.weekly-sender-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weekly-song-entry {
+  display: grid;
+  grid-template-columns: 30px 52px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--border);
+}
+
+.weekly-song-entry.is-featured {
+  grid-template-columns: 34px 68px minmax(0, 1fr);
+  padding: 18px;
+}
+
+.weekly-song-number,
+.weekly-sender-rank {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.weekly-song-artwork {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 10px;
   background: var(--bg);
+  color: var(--accent);
+  font-size: 20px;
+}
+
+.weekly-song-entry.is-featured .weekly-song-artwork {
+  width: 68px;
+  height: 68px;
+}
+
+.weekly-song-artwork img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.weekly-song-info {
+  min-width: 0;
+}
+
+.weekly-song-info h3 {
+  margin-bottom: 3px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.weekly-song-info p {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.weekly-song-controls {
+  display: flex;
+  grid-column: 2 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.weekly-song-preview {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.weekly-song-preview:disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}
+
+.weekly-song-controls .primary,
+.weekly-song-controls .secondary {
+  padding: 8px 12px;
+  font-size: 11px;
+}
+
+.weekly-song-preview-status {
+  margin: 0 18px 14px;
+  text-align: left;
 }
 
 .weekly-sender-symbol {
@@ -331,7 +428,16 @@ nav a:hover {
   font-size: 23px;
 }
 
+.weekly-sender-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 20px 14px;
+}
+
 .weekly-sender-note {
+  margin-top: 5px;
+  color: var(--muted);
   font-size: 10px !important;
 }
 
@@ -342,42 +448,25 @@ nav a:hover {
   text-transform: uppercase;
 }
 
-.weekly-song-details h3 {
-  margin-top: 5px;
-  font-size: 17px;
-}
-
-.weekly-song-details > p {
-  margin-top: 5px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.weekly-song-count {
-  font-size: 11px !important;
-}
-
-.weekly-song-actions {
-  display: flex;
-  flex-wrap: wrap;
+.weekly-sender-entry {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
-  margin-top: 14px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
 }
 
-.weekly-song-actions .primary,
-.weekly-song-actions .secondary {
-  padding: 9px 14px;
+.weekly-sender-name {
+  min-width: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
-.weekly-song-actions a {
-  display: inline-block;
+.weekly-sender-count {
+  color: var(--muted);
   font-size: 11px;
-}
-
-.weekly-song-actions button:disabled {
-  cursor: wait;
-  opacity: .55;
+  text-align: right;
 }
 
 .section-status {
@@ -1537,15 +1626,36 @@ footer span {
 }
 
 @media (max-width: 480px) {
-  .weekly-song-card,
-  .weekly-sender-card {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    text-align: center;
+  .weekly-song-entry,
+  .weekly-song-entry.is-featured {
+    grid-template-columns: 26px 48px minmax(0, 1fr);
+    gap: 9px;
+    padding: 12px;
   }
 
-  .weekly-song-actions {
-    justify-content: center;
+  .weekly-song-entry.is-featured .weekly-song-artwork,
+  .weekly-song-artwork {
+    width: 48px;
+    height: 48px;
+  }
+
+  .weekly-sender-card {
+    padding: 0;
+  }
+
+  .weekly-sender-heading {
+    gap: 10px;
+    padding: 18px 14px 12px;
+  }
+
+  .weekly-sender-entry {
+    grid-template-columns: 26px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 12px 14px;
+  }
+
+  .weekly-sender-count {
+    font-size: 10px;
   }
 
   .feature-card,

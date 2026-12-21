@@ -14,7 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 
   <!-- CSS -->
-  <link rel="stylesheet" href="style.css?v=20261221-weekly-sender">
+  <link rel="stylesheet" href="style.css?v=20261221-weekly-rank3">
 </head>
 
 <body>
@@ -132,27 +132,22 @@
 
       <div class="weekly-highlights-grid">
         <article class="weekly-highlight-card weekly-song-card" id="weeklySongCard" hidden>
-          <img id="weeklySongArtwork" alt="" hidden>
-          <div class="weekly-song-details">
-            <span class="weekly-song-rank">This week's top song</span>
-            <h3 id="weeklySongTitle"></h3>
-            <p id="weeklySongArtist"></p>
-            <p class="weekly-song-count" id="weeklySongCount"></p>
-            <div class="weekly-song-actions">
-              <a class="secondary" id="weeklySongLink" target="_blank" rel="noopener noreferrer" hidden>Open track</a>
-              <button class="primary" id="useWeeklySong" type="button" disabled>Use this song</button>
-            </div>
+          <div class="weekly-song-list-heading">
+            <span class="weekly-song-rank">This week's top songs</span>
           </div>
+          <ol class="weekly-song-list" id="weeklySongList"></ol>
+          <p class="weekly-song-preview-status" id="weeklySongPreviewStatus" role="status" aria-live="polite" hidden></p>
         </article>
 
         <article class="weekly-highlight-card weekly-sender-card" id="weeklySenderCard" hidden>
-          <div class="weekly-sender-symbol" aria-hidden="true">✦</div>
-          <div class="weekly-song-details">
-            <span class="weekly-song-rank">Most messages signed by</span>
-            <h3 id="weeklySenderName"></h3>
-            <p class="weekly-song-count" id="weeklySenderCount"></p>
-            <p class="weekly-sender-note">Based on sign-off text; sender identities are not verified.</p>
+          <div class="weekly-sender-heading">
+            <div class="weekly-sender-symbol" aria-hidden="true">✦</div>
+            <div>
+              <span class="weekly-song-rank">Most messages signed by</span>
+              <p class="weekly-sender-note">Based on sign-off text; sender identities are not verified.</p>
+            </div>
           </div>
+          <ol class="weekly-sender-list" id="weeklySenderList"></ol>
         </article>
       </div>
       <p class="section-status" id="weeklySongStatus" role="status" aria-live="polite">Loading this week's song activity...</p>
@@ -377,7 +372,7 @@
   <!-- JAVASCRIPT -->
   <script src="about.js"></script>
   <script src="reader.js"></script>
-  <script type="module" src="script.js?v=20261221-account-weekly"></script>
+  <script type="module" src="script.js?v=20261221-weekly-rank3"></script>
 
 </body>
 </html>

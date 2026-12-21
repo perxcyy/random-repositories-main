@@ -73,6 +73,26 @@
 
   </section>
 
+  <section class="home-feature-grid" aria-label="What you can do on unsent">
+    <article class="feature-card">
+      <div class="feature-icon" aria-hidden="true">♫</div>
+      <h2>Write with a song</h2>
+      <p>Add an optional 30-second song preview to a note. The clip loops while someone reads.</p>
+    </article>
+
+    <article class="feature-card">
+      <div class="feature-icon" aria-hidden="true">↗</div>
+      <h2>Share your account wall</h2>
+      <p>Use your account link to receive messages on your wall. Messages there can be viewed by visitors.</p>
+    </article>
+
+    <article class="feature-card">
+      <div class="feature-icon" aria-hidden="true">✉</div>
+      <h2>Open every note</h2>
+      <p>Choose any note to read its full message, see its song details, and play the preview.</p>
+    </article>
+  </section>
+
   <!-- MESSAGE WALL -->
   <section class="wall" id="wall">
 
@@ -102,6 +122,90 @@
 
   </section>
 
+  <div class="site-information">
+    <section class="site-section weekly-song-section" aria-labelledby="weeklySongHeading">
+      <div class="site-section-heading">
+        <div class="eyebrow">FROM THE FREEDOM WALL</div>
+        <h2 id="weeklySongHeading">Most sent this week</h2>
+        <p>See which song appears most often in public notes from the past seven days.</p>
+      </div>
+
+      <article class="weekly-song-card" id="weeklySongCard" hidden>
+        <img id="weeklySongArtwork" alt="" hidden>
+        <div class="weekly-song-details">
+          <span class="weekly-song-rank">This week's top song</span>
+          <h3 id="weeklySongTitle"></h3>
+          <p id="weeklySongArtist"></p>
+          <p class="weekly-song-count" id="weeklySongCount"></p>
+          <div class="weekly-song-actions">
+            <a class="secondary" id="weeklySongLink" target="_blank" rel="noopener noreferrer" hidden>Open track</a>
+            <button class="primary" id="useWeeklySong" type="button" disabled>Use this song</button>
+          </div>
+        </div>
+      </article>
+      <p class="section-status" id="weeklySongStatus" role="status" aria-live="polite">Loading this week's song activity...</p>
+    </section>
+
+    <section class="site-section how-it-works" aria-labelledby="howItWorksHeading">
+      <div class="site-section-heading">
+        <div class="eyebrow">A SMALL NOTE, A LITTLE SONG</div>
+        <h2 id="howItWorksHeading">How unsent works</h2>
+        <p>Leave a message for everyone, or use an account link to add it to that account's wall.</p>
+      </div>
+
+      <ol class="steps-grid">
+        <li class="step-card">
+          <span class="step-number">1</span>
+          <h3>Write what you mean</h3>
+          <p>Leave a note on the public Freedom Wall, or visit an account link to send a message to that account.</p>
+        </li>
+        <li class="step-card">
+          <span class="step-number">2</span>
+          <h3>Add a song if you like</h3>
+          <p>Search for a track and attach its available 30-second preview. Songs are optional.</p>
+        </li>
+        <li class="step-card">
+          <span class="step-number">3</span>
+          <h3>Open and read</h3>
+          <p>Tap any note to read the full message and play its song preview.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="site-section faq-section" aria-labelledby="faqHeading">
+      <div class="site-section-heading">
+        <div class="eyebrow">GOOD TO KNOW</div>
+        <h2 id="faqHeading">Questions people ask</h2>
+      </div>
+
+      <div class="faq-grid">
+        <article class="faq-card">
+          <h3>Do I need an account to post?</h3>
+          <p>No. You can post to the public Freedom Wall without creating an account. An account gives you your own wall and shareable link.</p>
+        </article>
+        <article class="faq-card">
+          <h3>Are messages on an account wall private?</h3>
+          <p>No. Visitors can read messages on an account wall and its Read Messages page. Please do not send sensitive or private information.</p>
+        </article>
+        <article class="faq-card">
+          <h3>How do I find messages sent to my account?</h3>
+          <p>Open your account link. Its wall and Read Messages page show the same inbox. Browse search looks through message text, not recipient names.</p>
+        </article>
+        <article class="faq-card">
+          <h3>Will the site show who sent a note?</h3>
+          <p>The message wall does not display a sender account or email. A name or identifying details in the message or sign-off can still identify you.</p>
+        </article>
+        <article class="faq-card">
+          <h3>How does the song preview work?</h3>
+          <p>Song previews are optional 30-second clips. The selected clip loops while the note is open; availability depends on the track.</p>
+        </article>
+        <article class="faq-card">
+          <h3>Can I delete a message later?</h3>
+          <p>There is no self-service delete option right now, so only post words you are comfortable leaving on the site.</p>
+        </article>
+      </div>
+    </section>
+  </div>
 
   <!-- FOOTER -->
   <footer>

@@ -7,6 +7,7 @@ import {
   writeBatch,
   serverTimestamp,
   query,
+  where,
   orderBy,
   onSnapshot
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
@@ -48,6 +49,7 @@ export {
   writeBatch,
   serverTimestamp,
   query,
+  where,
   orderBy,
   onSnapshot
 };

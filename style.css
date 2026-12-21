@@ -10,6 +10,7 @@
   --muted: #88857e;
   --border: #e9e6df;
   --accent: #a18c76;
+  --sparkle: rgba(161, 140, 118, .2);
 }
 
 body.dark {
@@ -19,6 +20,7 @@ body.dark {
   --muted: #a09c94;
   --border: #383838;
   --accent: #c5aa8c;
+  --sparkle: rgba(255, 255, 255, .18);
 }
 
 
@@ -173,6 +175,213 @@ nav a:hover {
 
 .secondary:hover {
   border-color: var(--accent);
+}
+
+.home-feature-grid,
+.site-information {
+  width: min(100% - 40px, 1100px);
+  margin: 0 auto;
+}
+
+.home-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  padding-bottom: 65px;
+}
+
+.feature-card,
+.step-card,
+.faq-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  background:
+    radial-gradient(circle at 88% 18%, var(--sparkle) 0 1px, transparent 2px),
+    var(--surface);
+}
+
+.feature-card {
+  min-height: 180px;
+  padding: 24px;
+}
+
+.feature-card::before,
+.weekly-song-card::before,
+.step-card::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  content: "";
+  opacity: .8;
+}
+
+.feature-icon,
+.step-number {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  margin-bottom: 18px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--accent);
+  font-size: 18px;
+}
+
+.feature-card h2,
+.faq-card h3,
+.step-card h3 {
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.feature-card p,
+.step-card p,
+.faq-card p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.site-information {
+  display: grid;
+  gap: 86px;
+  padding: 20px 0 100px;
+}
+
+.site-section-heading {
+  max-width: 680px;
+  margin: 0 auto 28px;
+  text-align: center;
+}
+
+.site-section-heading .eyebrow {
+  margin-bottom: 8px;
+}
+
+.site-section-heading h2 {
+  margin-bottom: 10px;
+  font-family: 'Caveat', cursive;
+  font-size: clamp(38px, 6vw, 54px);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.site-section-heading p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.weekly-song-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: center;
+  gap: 22px;
+  width: min(100%, 760px);
+  min-height: 164px;
+  margin: 0 auto;
+  padding: 24px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 18px 55px rgb(0 0 0 / 8%);
+}
+
+.weekly-song-card > img {
+  width: 112px;
+  height: 112px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: var(--bg);
+}
+
+.weekly-song-rank {
+  color: var(--accent);
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.weekly-song-details h3 {
+  margin-top: 5px;
+  font-size: 17px;
+}
+
+.weekly-song-details > p {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.weekly-song-count {
+  font-size: 11px !important;
+}
+
+.weekly-song-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.weekly-song-actions .primary,
+.weekly-song-actions .secondary {
+  padding: 9px 14px;
+}
+
+.weekly-song-actions a {
+  display: inline-block;
+  font-size: 11px;
+}
+
+.weekly-song-actions button:disabled {
+  cursor: wait;
+  opacity: .55;
+}
+
+.section-status {
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  list-style: none;
+}
+
+.step-card {
+  min-height: 210px;
+  padding: 24px;
+  text-align: center;
+}
+
+.step-number {
+  margin: 0 auto 16px;
+  font-family: 'Caveat', cursive;
+  font-size: 22px;
+}
+
+.faq-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.faq-card {
+  padding: 22px;
 }
 
 .message-dialog.account-dialog {
@@ -1284,5 +1493,31 @@ footer span {
     width: 40px;
     height: 40px;
     flex-basis: 40px;
+  }
+}
+
+@media (max-width: 760px) {
+  .home-feature-grid,
+  .steps-grid,
+  .faq-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .weekly-song-card {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .weekly-song-actions {
+    justify-content: center;
+  }
+
+  .feature-card,
+  .step-card,
+  .faq-card {
+    padding: 20px;
   }
 }

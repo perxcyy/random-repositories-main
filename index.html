@@ -14,7 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 
   <!-- CSS -->
-  <link rel="stylesheet" href="style.css?v=20261221-ambient-motion2">
+  <link rel="stylesheet" href="style.css?v=20261221-reader-preview">
 </head>
 
 <body>
@@ -26,16 +26,14 @@
     <nav>
       <a href="browse.html" id="browseLink">Browse</a>
       <a href="#write">Write</a>
-      <button class="account-trigger" id="openAccount" type="button">Account</button>
       <button class="about-trigger" id="openAbout" type="button">About me</button>
-
-      <button
-        class="theme"
-        id="themeToggle"
-        aria-label="Toggle theme"
-      >
-        ☾
-      </button>
+      <details class="settings-menu" id="settingsMenu">
+        <summary class="settings-trigger">Settings</summary>
+        <div class="settings-options">
+          <button class="account-trigger" id="openAccount" type="button">Account</button>
+          <button class="theme" id="themeToggle" type="button" aria-label="Toggle light and dark mode">☾ Theme</button>
+        </div>
+      </details>
     </nav>
   </header>
 
@@ -59,8 +57,9 @@
 
     <div class="actions">
       <a href="#write" class="primary">
-        Leave a message
+        Leave a note
       </a>
+      <button class="secondary" id="openTrendComposer" type="button">Share a trend</button>
 
       <a href="index.html" class="secondary" id="wallNavigationLink" hidden>
         My wall
@@ -73,7 +72,7 @@
 
   </section>
 
-  <section class="home-feature-grid" aria-label="What you can do on unsent">
+  <section class="home-feature-grid" id="homeFeatureGrid" aria-label="What you can do on unsent">
     <article class="feature-card">
       <div class="feature-icon" aria-hidden="true">♫</div>
       <h2>Write with a song</h2>
@@ -88,8 +87,8 @@
 
     <article class="feature-card">
       <div class="feature-icon" aria-hidden="true">✉</div>
-      <h2>Open every note</h2>
-      <p>Choose any note to read its full message, see its song details, and play the preview.</p>
+      <h2>Share notes and trends</h2>
+      <p>Post a note on the Freedom Wall or start a trend in the Feed. Everyone can like and reply.</p>
     </article>
   </section>
 
@@ -103,22 +102,35 @@
         <h2 id="wallTitle">Notes from everyone</h2>
       </div>
 
-      <input
-        class="search"
-        id="search"
-        type="search"
-        placeholder="Search messages..."
-        aria-label="Search messages"
-      >
+      <div class="wall-heading-controls">
+        <input
+          class="search"
+          id="search"
+          type="search"
+          placeholder="Search messages..."
+          aria-label="Search messages"
+        >
+        <div class="wall-mode-switch" id="wallModeSwitch" aria-label="Switch between wall and feed">
+          <a class="secondary" id="switchWallFeed" href="index.html?wall=public&amp;view=feed">Feed</a>
+        </div>
+      </div>
 
     </div>
-
 
     <!-- SAMPLE MESSAGES -->
     <div class="notes" id="notes">
 
     </div>
     <p class="wall-status" id="wallStatus" role="status" aria-live="polite" hidden></p>
+
+    <section class="your-posts" id="yourPostsSection" aria-labelledby="yourPostsHeading" hidden>
+      <div class="your-posts-heading">
+        <div class="section-label">YOUR POSTS</div>
+        <h2 id="yourPostsHeading">Your notes and trends</h2>
+      </div>
+      <div class="your-posts-list" id="yourPostsList"></div>
+      <p class="wall-status" id="yourPostsStatus" role="status" aria-live="polite" hidden></p>
+    </section>
 
   </section>
 
@@ -169,11 +181,11 @@
       <p class="section-status" id="weeklySenderStatus" role="status" aria-live="polite">Loading sign-off activity...</p>
     </section>
 
-    <section class="site-section how-it-works" aria-labelledby="howItWorksHeading">
+    <section class="site-section how-it-works" id="howItWorksSection" aria-labelledby="howItWorksHeading">
       <div class="site-section-heading">
         <div class="eyebrow">A SMALL NOTE, A LITTLE SONG</div>
         <h2 id="howItWorksHeading">How unsent works</h2>
-        <p>Leave a message for everyone, or use an account link to add it to that account's wall.</p>
+        <p>Leave a note for everyone, or use an account link to add it to that account's wall.</p>
       </div>
 
       <ol class="steps-grid">
@@ -292,7 +304,7 @@
       <div class="dialog-header">
         <div>
           <div class="section-label" id="messageDestinationLabel">A NOTE FOR THE WALL</div>
-          <h2 id="dialogTitle">Leave a message</h2>
+          <h2 id="dialogTitle">Leave a note</h2>
         </div>
 
         <button class="dialog-close" id="closeDialog" type="button" aria-label="Close dialog">×</button>
@@ -301,7 +313,7 @@
 
       <form id="messageForm">
         <label class="form-field" for="messageText">
-          Your message
+          Your note
           <textarea id="messageText" name="message" required placeholder="Write what you need to let go..."></textarea>
         </label>
 
@@ -333,7 +345,7 @@
           <input id="signoffInput" name="signoff" type="text" maxlength="80" placeholder="Write your own sign-off...">
         </label>
 
-        <button class="primary submit-message" type="submit">Add to the wall</button>
+        <button class="primary submit-message" type="submit">Add note to the wall</button>
         <p class="message-status" id="messageStatus" role="status" aria-live="polite"></p>
       </form>
     </div>
@@ -348,7 +360,9 @@
           <div class="music-track-info">
             <strong id="readerTrackTitle"></strong>
             <span id="readerTrackArtist"></span>
-            <a id="readerTrackLink" target="_blank" rel="noopener noreferrer" hidden>Open in Apple Music ↗</a>
+            <a class="spotify-link" id="readerTrackLink" target="_blank" rel="noopener noreferrer" aria-label="Open in Spotify" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm4.59 14.42a.75.75 0 0 1-1.03.25c-2.82-1.72-6.37-2.11-10.55-1.16a.75.75 0 1 1-.33-1.46c4.58-1.05 8.5-.59 11.66 1.34.35.21.46.67.25 1.03Zm1.47-3.27a.94.94 0 0 1-1.29.31c-3.23-1.99-8.16-2.56-11.98-1.4a.94.94 0 1 1-.55-1.8c4.37-1.32 9.8-.68 13.51 1.6.44.27.58.85.31 1.29Zm.13-3.4c-3.88-2.3-10.28-2.51-13.99-1.39a1.13 1.13 0 1 1-.66-2.16c4.26-1.29 11.34-1.04 15.82 1.61a1.13 1.13 0 0 1-1.17 1.94Z"/></svg>
+            </a>
           </div>
           <button class="music-play" id="readerPlay" type="button" aria-label="Play song">▶</button>
         </div>
@@ -360,9 +374,57 @@
         <p class="music-audio-error" id="readerAudioError" role="status" hidden></p>
         <audio id="readerAudio" preload="none"></audio>
       </section>
+      <section class="reader-engagement" id="readerEngagement" aria-label="Likes and replies"></section>
       <div class="reader-signoff" id="readerSignoff" hidden></div>
       <time class="reader-time" id="readerTime" hidden></time>
     </article>
+  </dialog>
+
+  <dialog class="message-dialog trend-dialog" id="trendDialog" aria-labelledby="trendDialogTitle">
+    <div class="dialog-panel">
+      <div class="dialog-header">
+        <div>
+          <div class="section-label">THE COMMUNITY FEED</div>
+          <h2 id="trendDialogTitle">Share a trend</h2>
+        </div>
+        <button class="dialog-close" id="closeTrendDialog" type="button" aria-label="Close trend form">×</button>
+      </div>
+      <form id="trendForm">
+        <label class="form-field" for="trendText">
+          Your trend
+          <textarea id="trendText" name="message" required maxlength="2000" placeholder="What's your was-it-casual moment?"></textarea>
+        </label>
+        <label class="form-field" for="trendSongSearch">
+          Add a song <span class="optional-label">optional</span>
+          <input id="trendSongSearch" type="search" placeholder="Search by song or artist..." autocomplete="off">
+        </label>
+        <div class="song-results trend-song-results" id="trendSongResults" aria-live="polite">Search for a song or artist.</div>
+        <div class="selected-song trend-selected-song" id="trendSelectedSong">No song selected</div>
+        <button class="secondary clear-trend-song" id="clearTrendSong" type="button" hidden>Remove song</button>
+        <label class="toggle-field">
+          <input id="trendShowUsername" type="checkbox">
+          <span>Show my username on this post</span>
+        </label>
+        <label class="toggle-field" id="trendOwnWallField" hidden>
+          <input id="trendShowOnOwnWall" type="checkbox" checked>
+          <span>Also show this trend in Your posts</span>
+        </label>
+        <label class="form-field" for="trendVisibility">
+          Privacy
+          <select id="trendVisibility" name="visibility">
+            <option value="public" selected>Public — show in the Feed</option>
+            <option value="private">Only me</option>
+          </select>
+        </label>
+        <fieldset class="comment-settings">
+          <legend>Allow comments</legend>
+          <label class="toggle-field"><input id="trendTextComments" type="checkbox" checked><span>Text commenting</span></label>
+          <label class="toggle-field"><input id="trendMusicComments" type="checkbox" checked><span>Music commenting</span></label>
+        </fieldset>
+        <button class="primary submit-message" id="submitTrend" type="submit">Post trend</button>
+        <p class="message-status" id="trendStatus" role="status" aria-live="polite"></p>
+      </form>
+    </div>
   </dialog>
 
   <dialog class="message-dialog about-dialog" id="aboutDialog" aria-labelledby="aboutTitle">
@@ -386,8 +448,8 @@
 
   <!-- JAVASCRIPT -->
   <script src="about.js"></script>
-  <script src="reader.js"></script>
-  <script type="module" src="script.js?v=20261221-empty-song"></script>
+  <script type="module" src="reader.js?v=20261221-reader-engagement"></script>
+  <script type="module" src="script.js?v=20261221-reader-preview"></script>
 
 </body>
 </html>

@@ -1,4 +1,5 @@
-import { db, collection, query, orderBy, onSnapshot } from './firebase.js?v=20261221-landing';
+import { db, collection, query, where, orderBy, onSnapshot } from './firebase.js?v=20261221-landing';
+import { attachEngagement, createTrendCard } from './social.js?v=20261221-reader-preview';
 
 const browseThemeToggle = document.getElementById('themeToggle');
 const browseSearch = document.getElementById('browseSearch');
@@ -7,11 +8,30 @@ const browseLabel = document.getElementById('browseLabel');
 const browseTitle = document.getElementById('browseTitle');
 const browseDescription = document.getElementById('browseDescription');
 const browseWriteLink = document.getElementById('browseWriteLink');
+const browseWallFeedLink = document.getElementById('browseWallFeedLink');
+const browseWallModeSwitch = document.getElementById('browseWallModeSwitch');
+const browseStatus = document.getElementById('browseStatus');
 const params = new URLSearchParams(window.location.search);
 const profileUid = (params.get('u') || params.get('to') || '').trim();
 const profileName = params.get('name')?.trim() || '';
+const isFeedView = params.get('view') === 'feed';
+const isInboxView = Boolean(profileUid) && !isFeedView;
 
-if (profileUid) {
+browseWallModeSwitch.hidden = isInboxView;
+browseWallFeedLink.hidden = isInboxView;
+browseWallFeedLink.href = isFeedView
+  ? 'browse.html'
+  : isInboxView
+    ? 'browse.html'
+    : 'browse.html?view=feed';
+browseWallFeedLink.textContent = isFeedView || isInboxView ? 'Wall' : 'Feed';
+
+if (isFeedView) {
+  browseLabel.textContent = 'COMMUNITY FEED';
+  browseTitle.textContent = 'Trends from everyone';
+  browseDescription.textContent = 'Join the conversation and share a song.';
+  browseWriteLink.href = 'index.html?wall=public&view=feed#trend';
+} else if (profileUid) {
   browseLabel.textContent = 'ACCOUNT MESSAGES';
   browseTitle.textContent = profileName ? `Messages for ${profileName}` : 'Messages for this account';
   browseDescription.textContent = "All messages shown on this account's homepage wall.";
@@ -22,15 +42,15 @@ if (profileUid) {
 
 if (localStorage.getItem('theme') !== 'light') {
   document.body.classList.add('dark');
-  browseThemeToggle.textContent = '☀';
+  browseThemeToggle.textContent = '☀ Theme';
 } else {
-  browseThemeToggle.textContent = '☾';
+  browseThemeToggle.textContent = '☾ Theme';
 }
 
 browseThemeToggle.addEventListener('click', () => {
   document.body.classList.toggle('dark');
   const isDark = document.body.classList.contains('dark');
-  browseThemeToggle.textContent = isDark ? '☀' : '☾';
+  browseThemeToggle.textContent = isDark ? '☀ Theme' : '☾ Theme';
   localStorage.setItem('theme', isDark ? 'dark' : 'light');
 });
 
@@ -56,6 +76,10 @@ function renderMessages(messages) {
     .sort((first, second) => messageTime(second.createdAt) - messageTime(first.createdAt));
 
   entries.forEach(entry => {
+    if (entry.kind === 'trend') {
+      allMessages.append(createTrendCard(entry.id, entry));
+      return;
+    }
     const note = document.createElement('article');
     const content = document.createElement('div');
     const message = document.createElement('p');
@@ -69,6 +93,7 @@ function renderMessages(messages) {
     note.dataset.songArtist = typeof entry.songArtist === 'string' ? entry.songArtist : '';
     note.dataset.artworkUrl = typeof entry.artworkUrl === 'string' ? entry.artworkUrl : '';
     note.dataset.trackUrl = typeof entry.trackUrl === 'string' ? entry.trackUrl : '';
+    note.classList.add('has-engagement');
     message.className = 'message';
     message.textContent = entry.message;
     content.append(message);
@@ -98,27 +123,46 @@ function renderMessages(messages) {
       note.append(timestamp);
     }
 
+    attachEngagement(note, entry.ref, entry);
     allMessages.append(note);
   });
 
   applyBrowseSearch(browseSearch.value);
+  browseStatus.hidden = true;
 }
 
-const messagesQuery = profileUid
-  ? query(collection(db, 'users', profileUid, 'inbox'), orderBy('createdAt', 'desc'))
-  : query(collection(db, 'messages'), orderBy('createdAt', 'desc'));
+function getMessagesQuery() {
+  if (isFeedView) return query(collection(db, 'trends'), where('visibility', '==', 'public'));
+  if (profileUid) return query(collection(db, 'users', profileUid, 'inbox'), orderBy('createdAt', 'desc'));
+  return query(collection(db, 'messages'), orderBy('createdAt', 'desc'));
+}
+
+if (profileUid && !isFeedView) {
+  const paramsForWall = new URLSearchParams({ u: profileUid });
+  if (profileName) paramsForWall.set('name', profileName);
+  browseWriteLink.href = `index.html?${paramsForWall}#write`;
+}
 
 onSnapshot(
-  messagesQuery,
+  getMessagesQuery(),
   snapshot => {
-    renderMessages(snapshot.docs.map(docSnap => docSnap.data()));
+    const messages = snapshot.docs.map(docSnap => ({
+      ...docSnap.data(),
+      id: docSnap.id,
+      ref: docSnap.ref,
+      kind: isFeedView ? 'trend' : 'note'
+    }));
+    renderMessages(messages);
   },
-  error => console.error(
-    profileUid
-      ? "Unable to load this account's messages from Firestore:"
-      : 'Unable to load public messages from Firestore:',
-    error
-  )
+  error => {
+    console.error('Unable to load community posts from Firestore:', error);
+    browseStatus.textContent = isFeedView
+      ? 'Unable to load the Feed. Please try again later.'
+      : profileUid
+        ? "Unable to load this account's messages. Please try again later."
+        : 'Unable to load public messages. Please try again later.';
+    browseStatus.hidden = false;
+  }
 );
 
 function applyBrowseSearch(value) {

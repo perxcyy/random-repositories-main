@@ -1,0 +1,269 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function validNote() {
+      let data = request.resource.data;
+      return signedIn() &&
+        data.keys().hasAll(['message', 'createdAt']) &&
+        data.keys().hasOnly([
+          'message',
+          'song',
+          'previewUrl',
+          'songTitle',
+          'songArtist',
+          'artworkUrl',
+          'trackUrl',
+          'signoff',
+          'authorUid',
+          'createdAt'
+        ]) &&
+        data.message is string &&
+        data.message.size() > 0 &&
+        data.message.size() <= 2000 &&
+        data.createdAt == request.time &&
+        (!('song' in data) ||
+          (data.song is string && data.song.size() <= 200)) &&
+        (!('previewUrl' in data) ||
+          (data.previewUrl is string && data.previewUrl.size() <= 2000)) &&
+        (!('songTitle' in data) ||
+          (data.songTitle is string && data.songTitle.size() <= 200)) &&
+        (!('songArtist' in data) ||
+          (data.songArtist is string && data.songArtist.size() <= 200)) &&
+        (!('artworkUrl' in data) ||
+          (data.artworkUrl is string && data.artworkUrl.size() <= 2000)) &&
+        (!('trackUrl' in data) ||
+          (data.trackUrl is string && data.trackUrl.size() <= 2000)) &&
+        (!('signoff' in data) ||
+          (data.signoff is string && data.signoff.size() <= 80)) &&
+        (!('authorUid' in data) ||
+          (data.authorUid is string && data.authorUid == request.auth.uid));
+    }
+
+    function validLike() {
+      return request.resource.data.keys().hasAll(['createdAt']) &&
+        request.resource.data.keys().hasOnly(['createdAt']) &&
+        request.resource.data.createdAt == request.time;
+    }
+
+    function validReplyVote() {
+      let data = request.resource.data;
+      return data.keys().hasAll(['value', 'createdAt']) &&
+        data.keys().hasOnly(['value', 'createdAt']) &&
+        data.value in ['like', 'dislike'] &&
+        data.createdAt == request.time;
+    }
+
+    function validComment(allowText, allowMusic) {
+      let data = request.resource.data;
+      return signedIn() &&
+        data.keys().hasAll(['authorName', 'createdAt']) &&
+        data.keys().hasOnly([
+          'authorName',
+          'createdAt',
+          'message',
+          'songTitle',
+          'songArtist',
+          'trackUrl'
+        ]) &&
+        data.authorName is string &&
+        data.authorName.size() <= 32 &&
+        data.createdAt == request.time &&
+        (('message' in data &&
+            allowText &&
+            data.message is string &&
+            data.message.size() > 0 &&
+            data.message.size() <= 1000) ||
+          ('songTitle' in data &&
+            allowMusic &&
+            data.songTitle is string &&
+            data.songTitle.size() > 0 &&
+            data.songTitle.size() <= 200)) &&
+        (!('message' in data) ||
+          (allowText && data.message is string && data.message.size() <= 1000)) &&
+        (!('songTitle' in data) ||
+          (allowMusic && data.songTitle is string && data.songTitle.size() <= 200)) &&
+        (!('songArtist' in data) ||
+          (data.songArtist is string && data.songArtist.size() <= 200)) &&
+        (!('trackUrl' in data) ||
+          (data.trackUrl is string && data.trackUrl.size() <= 2000));
+    }
+
+    function validTrend() {
+      let data = request.resource.data;
+      return signedIn() &&
+        data.keys().hasAll([
+          'message',
+          'authorUid',
+          'showUsername',
+          'authorName',
+          'visibility',
+          'showOnOwnWall',
+          'allowTextComments',
+          'allowMusicComments',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'message',
+          'authorUid',
+          'showUsername',
+          'authorName',
+          'visibility',
+          'showOnOwnWall',
+          'allowTextComments',
+          'allowMusicComments',
+          'createdAt',
+          'songTitle',
+          'songArtist',
+          'artworkUrl',
+          'previewUrl',
+          'trackUrl'
+        ]) &&
+        data.message is string &&
+        data.message.size() > 0 &&
+        data.message.size() <= 2000 &&
+        data.authorUid == request.auth.uid &&
+        data.showUsername is bool &&
+        data.authorName is string &&
+        data.authorName.size() <= 32 &&
+        (data.showUsername || data.authorName == '') &&
+        data.visibility in ['public', 'private'] &&
+        (data.visibility == 'public' ||
+          request.auth.token.firebase.sign_in_provider != 'anonymous') &&
+        data.showOnOwnWall is bool &&
+        (!data.showOnOwnWall ||
+          request.auth.token.firebase.sign_in_provider != 'anonymous') &&
+        (data.visibility == 'public' || data.showOnOwnWall) &&
+        data.allowTextComments is bool &&
+        data.allowMusicComments is bool &&
+        data.createdAt == request.time &&
+        (!('songTitle' in data) ||
+          (data.songTitle is string && data.songTitle.size() <= 200)) &&
+        (!('songArtist' in data) ||
+          (data.songArtist is string && data.songArtist.size() <= 200)) &&
+        (!('artworkUrl' in data) ||
+          (data.artworkUrl is string && data.artworkUrl.size() <= 2000)) &&
+        (!('previewUrl' in data) ||
+          (data.previewUrl is string && data.previewUrl.size() <= 2000)) &&
+        (!('trackUrl' in data) ||
+          (data.trackUrl is string && data.trackUrl.size() <= 2000));
+    }
+
+    function canReadTrend(trendId) {
+      let trend = get(/databases/$(database)/documents/trends/$(trendId)).data;
+      return trend.visibility == 'public' ||
+        (signedIn() && trend.authorUid == request.auth.uid);
+    }
+
+    match /messages/{messageId} {
+      allow read: if true;
+      allow create: if validNote();
+      allow update, delete: if false;
+
+      match /likes/{likeUid} {
+        allow read: if true;
+        allow create: if signedIn() &&
+          request.auth.uid == likeUid &&
+          validLike();
+        allow delete: if signedIn() && request.auth.uid == likeUid;
+        allow update: if false;
+      }
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if validComment(true, false);
+        allow update, delete: if false;
+
+        match /votes/{voterUid} {
+          allow read: if exists(/databases/$(database)/documents/messages/$(messageId)/comments/$(commentId));
+          allow create, update: if exists(/databases/$(database)/documents/messages/$(messageId)/comments/$(commentId)) &&
+            signedIn() &&
+            request.auth.uid == voterUid &&
+            validReplyVote();
+          allow delete: if exists(/databases/$(database)/documents/messages/$(messageId)/comments/$(commentId)) &&
+            signedIn() &&
+            request.auth.uid == voterUid;
+        }
+      }
+    }
+
+    match /users/{uid}/inbox/{messageId} {
+      allow read: if true;
+      allow create: if validNote();
+      allow update, delete: if false;
+
+      match /likes/{likeUid} {
+        allow read: if true;
+        allow create: if signedIn() &&
+          request.auth.uid == likeUid &&
+          validLike();
+        allow delete: if signedIn() && request.auth.uid == likeUid;
+        allow update: if false;
+      }
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if validComment(true, false);
+        allow update, delete: if false;
+
+        match /votes/{voterUid} {
+          allow read: if exists(/databases/$(database)/documents/users/$(uid)/inbox/$(messageId)/comments/$(commentId));
+          allow create, update: if exists(/databases/$(database)/documents/users/$(uid)/inbox/$(messageId)/comments/$(commentId)) &&
+            signedIn() &&
+            request.auth.uid == voterUid &&
+            validReplyVote();
+          allow delete: if exists(/databases/$(database)/documents/users/$(uid)/inbox/$(messageId)/comments/$(commentId)) &&
+            signedIn() &&
+            request.auth.uid == voterUid;
+        }
+      }
+    }
+
+    match /trends/{trendId} {
+      allow read: if resource.data.visibility == 'public' ||
+        (signedIn() && resource.data.authorUid == request.auth.uid);
+      allow create: if validTrend();
+      allow update, delete: if false;
+
+      match /likes/{likeUid} {
+        allow read: if canReadTrend(trendId);
+        allow create: if canReadTrend(trendId) &&
+          signedIn() &&
+          request.auth.uid == likeUid &&
+          validLike();
+        allow delete: if canReadTrend(trendId) &&
+          signedIn() &&
+          request.auth.uid == likeUid;
+        allow update: if false;
+      }
+
+      match /comments/{commentId} {
+        allow read: if canReadTrend(trendId);
+        allow create: if canReadTrend(trendId) &&
+          validComment(
+            get(/databases/$(database)/documents/trends/$(trendId)).data.allowTextComments,
+            get(/databases/$(database)/documents/trends/$(trendId)).data.allowMusicComments
+          );
+        allow update, delete: if false;
+
+        match /votes/{voterUid} {
+          allow read: if canReadTrend(trendId) &&
+            exists(/databases/$(database)/documents/trends/$(trendId)/comments/$(commentId));
+          allow create, update: if canReadTrend(trendId) &&
+            exists(/databases/$(database)/documents/trends/$(trendId)/comments/$(commentId)) &&
+            signedIn() &&
+            request.auth.uid == voterUid &&
+            validReplyVote();
+          allow delete: if canReadTrend(trendId) &&
+            exists(/databases/$(database)/documents/trends/$(trendId)/comments/$(commentId)) &&
+            signedIn() &&
+            request.auth.uid == voterUid;
+        }
+      }
+    }
+  }
+}

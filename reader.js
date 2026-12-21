@@ -1,3 +1,6 @@
+import { db, doc } from './firebase.js?v=20261221-landing';
+import { attachEngagement } from './social.js?v=20261221-reader-preview';
+
 const messageReader = document.getElementById('messageReader');
 const readerMessage = document.getElementById('readerMessage');
 const readerMusicPlayer = document.getElementById('readerMusicPlayer');
@@ -15,7 +18,9 @@ const readerSignoff = document.getElementById('readerSignoff');
 const readerTime = document.getElementById('readerTime');
 const readerAudio = document.getElementById('readerAudio');
 const readerNote = readerMessage.closest('.reader-note');
+const readerEngagement = document.getElementById('readerEngagement');
 let readerTypingTimer;
+let readerEngagementCleanup = null;
 
 function formatSongTime(seconds) {
   const safeSeconds = Math.max(0, Math.floor(Number(seconds) || 0));
@@ -42,7 +47,17 @@ function openMessageReader(note) {
   const title = note.dataset.songTitle || (songSeparator >= 0 ? song.slice(0, songSeparator) : song);
   const artist = note.dataset.songArtist || (songSeparator >= 0 ? song.slice(songSeparator + 3) : '');
   const artworkUrl = note.dataset.artworkUrl || '';
-  const trackUrl = note.dataset.trackUrl || '';
+  const trackUrl = `https://open.spotify.com/search/${encodeURIComponent(`${title} ${artist}`.trim())}`;
+
+  if (readerEngagementCleanup) readerEngagementCleanup();
+  readerEngagementCleanup = null;
+  readerEngagement.replaceChildren();
+  if (note.dataset.postPath) {
+    readerEngagementCleanup = attachEngagement(readerEngagement, doc(db, note.dataset.postPath), {
+      allowTextComments: note.dataset.allowTextComments !== 'false',
+      allowMusicComments: note.dataset.allowMusicComments === 'true'
+    });
+  }
 
   window.clearInterval(readerTypingTimer);
   readerMessage.textContent = '';
@@ -111,11 +126,13 @@ document.querySelectorAll('.note').forEach(note => {
 });
 
 document.addEventListener('click', event => {
+  if (event.target.closest('.social-actions, .social-replies, .reply-form, .social-song')) return;
   const note = event.target.closest('.note');
   if (note) openMessageReader(note);
 });
 
 document.addEventListener('keydown', event => {
+  if (event.target.closest?.('.social-actions, .social-replies, .reply-form, .social-song')) return;
   const note = event.target.closest?.('.note');
   if (!note || !['Enter', ' '].includes(event.key)) return;
 
@@ -163,12 +180,15 @@ readerArtwork.addEventListener('error', () => {
 
 readerTrackLink.addEventListener('click', event => event.stopPropagation());
 
-messageReader.addEventListener('click', () => {
-  messageReader.close();
+messageReader.addEventListener('click', event => {
+  if (event.target === messageReader) messageReader.close();
 });
 
 messageReader.addEventListener('close', () => {
   window.clearInterval(readerTypingTimer);
+  if (readerEngagementCleanup) readerEngagementCleanup();
+  readerEngagementCleanup = null;
+  readerEngagement.replaceChildren();
   readerAudio.pause();
   readerAudio.removeAttribute('src');
   readerAudio.onloadedmetadata = null;

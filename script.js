@@ -9,12 +9,15 @@ import {
   db,
   collection,
   doc,
+  addDoc,
   writeBatch,
   serverTimestamp,
   query,
+  where,
   orderBy,
   onSnapshot
 } from "./firebase.js?v=20261221-landing";
+import { attachEngagement, createTrendCard } from './social.js?v=20261221-reader-preview';
 
 const accountForm = document.getElementById('accountForm');
 const accountDialog = document.getElementById('accountDialog');
@@ -34,14 +37,23 @@ const accountShareLink = document.getElementById('accountShareLink');
 const copyAccountLinkButton = document.getElementById('copyAccountLink');
 const homeEyebrow = document.getElementById('homeEyebrow');
 const homeIntro = document.getElementById('homeIntro');
+const homeFeatureGrid = document.getElementById('homeFeatureGrid');
+const howItWorksSection = document.getElementById('howItWorksSection');
 const browseLink = document.getElementById('browseLink');
 const readMessagesLink = document.getElementById('readMessagesLink');
 const wallNavigationLink = document.getElementById('wallNavigationLink');
+const switchWallFeed = document.getElementById('switchWallFeed');
+const wallModeSwitch = document.getElementById('wallModeSwitch');
+const settingsMenu = document.getElementById('settingsMenu');
+const yourPostsSection = document.getElementById('yourPostsSection');
+const yourPostsList = document.getElementById('yourPostsList');
+const yourPostsStatus = document.getElementById('yourPostsStatus');
 const params = new URLSearchParams(window.location.search);
 const profileUid = (params.get('u') || params.get('to') || '').trim();
 const profileName = params.get('name')?.trim() || '';
 const isProfileView = Boolean(profileUid);
 const isLegacyRecipientLink = !params.get('u') && Boolean(params.get('to')?.trim());
+const isFeedView = params.get('view') === 'feed';
 let isCreatingAccount = true;
 
 function updateHomepageIntro(username = '', isProfile = false) {
@@ -62,7 +74,10 @@ function getAccountPageUrl(uid, username = '') {
   return `${window.location.origin}${window.location.pathname}?${searchParams.toString()}`;
 }
 
-accountTrigger.addEventListener('click', () => accountDialog.showModal());
+accountTrigger.addEventListener('click', () => {
+  settingsMenu.open = false;
+  accountDialog.showModal();
+});
 document.getElementById('closeAccount').addEventListener('click', () => accountDialog.close());
 accountDialog.addEventListener('click', event => {
   if (event.target === accountDialog) accountDialog.close();
@@ -182,9 +197,9 @@ const savedTheme = localStorage.getItem('theme');
 
 if (savedTheme !== 'light') {
   document.body.classList.add('dark');
-  themeToggle.textContent = '☀';
+  themeToggle.textContent = '☀ Theme';
 } else {
-  themeToggle.textContent = '☾';
+  themeToggle.textContent = '☾ Theme';
 }
 
 themeToggle.addEventListener('click', () => {
@@ -192,7 +207,7 @@ themeToggle.addEventListener('click', () => {
 
   const isDark = document.body.classList.contains('dark');
 
-  themeToggle.textContent = isDark ? '☀' : '☾';
+  themeToggle.textContent = isDark ? '☀ Theme' : '☾ Theme';
 
   localStorage.setItem(
     'theme',
@@ -228,6 +243,8 @@ const messageDestinationNotice = document.getElementById('messageDestinationNoti
 const messageDestinationLabel = document.getElementById('messageDestinationLabel');
 const dialogTitle = document.getElementById('dialogTitle');
 let unsubscribeFeed = null;
+let unsubscribeOwnNotes = null;
+let unsubscribeOwnTrends = null;
 let feedGeneration = 0;
 const weeklySongPreviewAudio = new Audio();
 let activeWeeklyPreviewButton = null;
@@ -251,7 +268,9 @@ function createNoteCard(
   songTitle = '',
   songArtist = '',
   artworkUrl = '',
-  trackUrl = ''
+  trackUrl = '',
+  postRef = null,
+  postData = {}
 ) {
   const note = document.createElement('article');
   const content = document.createElement('div');
@@ -285,6 +304,13 @@ function createNoteCard(
     note.append(signoff);
   }
 
+  if (postData.personalPost) {
+    const meta = document.createElement('div');
+    meta.className = 'social-post-meta';
+    meta.textContent = 'Your notes';
+    note.append(meta);
+  }
+
   const formattedDate = formatMessageDate(createdAt);
   if (formattedDate) {
     const timestamp = document.createElement('time');
@@ -294,6 +320,7 @@ function createNoteCard(
     note.append(timestamp);
   }
 
+  if (postRef) attachEngagement(note, postRef, postData);
   return note;
 }
 
@@ -334,17 +361,21 @@ function renderNotes(messages) {
   notesContainer.replaceChildren();
   const notes = messages
     .filter(message => typeof message.message === 'string' && message.message.trim())
-    .map(message => createNoteCard(
-      message.message,
-      message.song || '',
-      message.previewUrl || '',
-      message.signoff || '',
-      message.createdAt,
-      message.songTitle || '',
-      message.songArtist || '',
-      message.artworkUrl || '',
-      message.trackUrl || ''
-    ));
+    .map(message => message.kind === 'trend'
+      ? createTrendCard(message.id, message, message.visibility === 'private')
+      : createNoteCard(
+        message.message,
+        message.song || '',
+        message.previewUrl || '',
+        message.signoff || '',
+        message.createdAt,
+        message.songTitle || '',
+        message.songArtist || '',
+        message.artworkUrl || '',
+        message.trackUrl || '',
+        message.ref || null,
+        message
+      ));
 
   const rowCount = Math.min(3, Math.ceil(notes.length / 4));
   const rowNotes = Array.from({ length: rowCount }, () => []);
@@ -360,7 +391,7 @@ function renderNotes(messages) {
   applyMessageSearch(searchInput.value);
 }
 
-function subscribeToFeed(targetQuery, errorMessage) {
+function subscribeToFeed(targetQuery, errorMessage, kind = 'note') {
   if (unsubscribeFeed) unsubscribeFeed();
   unsubscribeFeed = null;
   const generation = ++feedGeneration;
@@ -374,7 +405,12 @@ function subscribeToFeed(targetQuery, errorMessage) {
     targetQuery,
     snapshot => {
       if (generation !== feedGeneration) return;
-      const messages = snapshot.docs.map(document => document.data());
+      const messages = snapshot.docs.map(document => ({
+        ...document.data(),
+        id: document.id,
+        ref: document.ref,
+        kind
+      }));
       renderNotes(messages);
       renderWeeklyActivity(messages);
     },
@@ -406,6 +442,93 @@ function subscribeToInbox(uid) {
   subscribeToFeed(
     query(collection(db, 'users', uid, 'inbox'), orderBy('createdAt', 'desc')),
     'Unable to load your inbox. Please try again later.'
+  );
+}
+
+function messageTime(value) {
+  const date = value?.toDate ? value.toDate() : new Date(value);
+  return Number.isNaN(date.getTime()) ? 0 : date.getTime();
+}
+
+function subscribeToTrends() {
+  subscribeToFeed(
+    query(collection(db, 'trends'), where('visibility', '==', 'public')),
+    'Unable to load the Feed. Please try again later.',
+    'trend'
+  );
+}
+
+function subscribeToOwnPosts(uid) {
+  if (unsubscribeOwnNotes) unsubscribeOwnNotes();
+  if (unsubscribeOwnTrends) unsubscribeOwnTrends();
+  yourPostsSection.hidden = false;
+  yourPostsStatus.textContent = 'Loading your posts...';
+  yourPostsStatus.hidden = false;
+  const postsById = new Map();
+  let notesLoaded = false;
+  let trendsLoaded = false;
+
+  function renderOwnPosts() {
+    if (!notesLoaded || !trendsLoaded) return;
+    const posts = Array.from(postsById.values())
+      .sort((first, second) => messageTime(second.createdAt) - messageTime(first.createdAt));
+    yourPostsList.replaceChildren();
+    posts.forEach(post => {
+      if (post.kind === 'trend') {
+        yourPostsList.append(createTrendCard(post.id, post, true));
+      } else {
+        yourPostsList.append(createNoteCard(
+          post.message,
+          post.song || '',
+          post.previewUrl || '',
+          post.signoff || '',
+          post.createdAt,
+          post.songTitle || '',
+          post.songArtist || '',
+          post.artworkUrl || '',
+          post.trackUrl || '',
+          post.ref,
+          post
+        ));
+      }
+    });
+    yourPostsStatus.textContent = posts.length ? '' : 'No notes and trends available.';
+    yourPostsStatus.hidden = Boolean(posts.length);
+  }
+
+  unsubscribeOwnNotes = onSnapshot(
+    query(collection(db, 'messages'), where('authorUid', '==', uid)),
+    snapshot => {
+      notesLoaded = true;
+      snapshot.docs.forEach(item => postsById.set(`note:${item.id}`, {
+        ...item.data(), id: item.id, ref: item.ref, kind: 'note', personalPost: true
+      }));
+      renderOwnPosts();
+    },
+    error => {
+      console.error('Unable to load your public notes:', error);
+      yourPostsStatus.textContent = 'Your notes and trends could not be loaded. Check your connection or Firebase permissions.';
+      yourPostsStatus.hidden = false;
+    }
+  );
+  unsubscribeOwnTrends = onSnapshot(
+    query(collection(db, 'trends'), where('authorUid', '==', uid)),
+    snapshot => {
+      trendsLoaded = true;
+      snapshot.docs.forEach(item => {
+        const trend = item.data();
+        if (trend.showOnOwnWall === false) return;
+        postsById.set(`trend:${item.id}`, {
+          ...trend, id: item.id, ref: item.ref, kind: 'trend'
+        });
+      });
+      renderOwnPosts();
+    },
+    error => {
+      console.error('Unable to load your trends:', error);
+      yourPostsStatus.textContent = 'Your notes and trends could not be loaded. Check your connection or Firebase permissions.';
+      yourPostsStatus.hidden = false;
+    }
   );
 }
 
@@ -534,11 +657,18 @@ function renderWeeklySongs(songs) {
 
     if (song.trackViewUrl) {
       const trackLink = document.createElement('a');
-      trackLink.className = 'secondary weekly-song-track-link';
-      trackLink.href = song.trackViewUrl;
+      const spotifyIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      const spotifyPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      trackLink.className = 'spotify-link weekly-song-track-link';
+      trackLink.href = `https://open.spotify.com/search/${encodeURIComponent(`${song.trackName} ${song.artistName}`.trim())}`;
       trackLink.target = '_blank';
       trackLink.rel = 'noopener noreferrer';
-      trackLink.textContent = 'Open track';
+      trackLink.setAttribute('aria-label', `Search Spotify for ${song.trackName}`);
+      spotifyIcon.setAttribute('viewBox', '0 0 24 24');
+      spotifyIcon.setAttribute('aria-hidden', 'true');
+      spotifyPath.setAttribute('d', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm4.59 14.42a.75.75 0 0 1-1.03.25c-2.82-1.72-6.37-2.11-10.55-1.16a.75.75 0 1 1-.33-1.46c4.58-1.05 8.5-.59 11.66 1.34.35.21.46.67.25 1.03Zm1.47-3.27a.94.94 0 0 1-1.29.31c-3.23-1.99-8.16-2.56-11.98-1.4a.94.94 0 1 1-.55-1.8c4.37-1.32 9.8-.68 13.51 1.6.44.27.58.85.31 1.29Zm.13-3.4c-3.88-2.3-10.28-2.51-13.99-1.39a1.13 1.13 0 1 1-.66-2.16c4.26-1.29 11.34-1.04 15.82 1.61a1.13 1.13 0 0 1-1.17 1.94Z');
+      spotifyIcon.append(spotifyPath);
+      trackLink.append(spotifyIcon);
       controls.append(trackLink);
     }
 
@@ -676,11 +806,17 @@ onAuthStateChanged(auth, user => {
   const isPublicWallView = !isProfileView && params.get('wall') === 'public';
 
   if (registeredUser && !isProfileView && !isPublicWallView) {
-    window.location.replace(getAccountPageUrl(user.uid, user.displayName || ''));
+    const accountUrl = getAccountPageUrl(user.uid, user.displayName || '');
+    window.location.replace(window.location.hash === '#account' ? `${accountUrl}#account` : accountUrl);
     return;
   }
 
   faqSection.hidden = isProfileView;
+  homeFeatureGrid.hidden = isOwnProfile;
+  howItWorksSection.hidden = isOwnProfile;
+  wallModeSwitch.hidden = isProfileView;
+  yourPostsSection.hidden = !isOwnProfile;
+  weeklyHighlightsGrid.closest('.weekly-song-section').hidden = isFeedView;
   const displayedProfileName = isOwnProfile ? user.displayName || profileName : profileName;
   wallNavigationLink.hidden = !registeredUser;
   wallNavigationLink.textContent = isOwnProfile ? 'Freedom wall' : 'My wall';
@@ -689,6 +825,10 @@ onAuthStateChanged(auth, user => {
     : registeredUser
       ? getAccountPageUrl(user.uid, user.displayName || '')
       : 'index.html';
+  switchWallFeed.href = isFeedView
+    ? 'index.html?wall=public'
+    : 'index.html?wall=public&view=feed';
+  switchWallFeed.textContent = isFeedView ? 'Wall' : 'Feed';
   accountUserEmail.textContent = user?.email || '';
   accountProfileUsername.value = user?.displayName || '';
   updateHomepageIntro(isProfileView ? displayedProfileName : '', isProfileView);
@@ -696,6 +836,10 @@ onAuthStateChanged(auth, user => {
   accountShareLink.value = registeredUser
     ? getAccountPageUrl(user.uid, user.displayName || '')
     : '';
+  if (isFeedView && !isProfileView) {
+    homeEyebrow.textContent = 'A LITTLE SPACE FOR EVERY TREND';
+    homeIntro.textContent = 'Share a trend, add a song, and join the conversation.';
+  }
   const browseParams = new URLSearchParams({ u: profileUid });
   if (profileName) browseParams.set('name', profileName);
   const messagesUrl = isProfileView ? `browse.html?${browseParams}` : 'browse.html';
@@ -707,10 +851,24 @@ onAuthStateChanged(auth, user => {
     wallLabel.textContent = 'YOUR INBOX';
     wallTitle.textContent = 'Messages sent to you';
     subscribeToInbox(profileUid);
+    if (isOwnProfile) {
+      subscribeToOwnPosts(user.uid);
+    } else {
+      if (unsubscribeOwnNotes) unsubscribeOwnNotes();
+      if (unsubscribeOwnTrends) unsubscribeOwnTrends();
+    }
   } else {
-    wallLabel.textContent = 'FREEDOM WALL';
-    wallTitle.textContent = 'Notes from everyone';
-    subscribeToWall();
+    if (unsubscribeOwnNotes) unsubscribeOwnNotes();
+    if (unsubscribeOwnTrends) unsubscribeOwnTrends();
+    if (isFeedView) {
+      wallLabel.textContent = 'COMMUNITY FEED';
+      wallTitle.textContent = 'Trends from everyone';
+      subscribeToTrends();
+    } else {
+      wallLabel.textContent = 'FREEDOM WALL';
+      wallTitle.textContent = 'Notes from everyone';
+      subscribeToWall();
+    }
   }
 });
 
@@ -756,7 +914,7 @@ function selectSongForMessage(track) {
   selectedSongTitle.value = trackName;
   selectedSongArtist.value = artistName;
   selectedSongArtwork.value = track.artworkUrl100 || track.artworkUrl60 || '';
-  selectedSongLink.value = track.trackViewUrl || '';
+  selectedSongLink.value = `https://open.spotify.com/search/${encodeURIComponent(`${trackName} ${artistName}`.trim())}`;
   selectedSongLabel.textContent = selectedSong.value;
   clearSong.hidden = false;
   songLoopNote.hidden = !selectedSongPreview.value;
@@ -766,10 +924,10 @@ function selectSongForMessage(track) {
 
 if (isProfileView) {
   messageDestinationLabel.textContent = 'A NOTE FOR THIS ACCOUNT';
-  dialogTitle.textContent = 'Send a message to this account';
-  messageDestinationNotice.textContent = 'This message will appear in the account inbox and in Read Messages for visitors.';
+  dialogTitle.textContent = 'Send a note to this account';
+  messageDestinationNotice.textContent = 'This note will appear in the account inbox and in Read Messages for visitors.';
   messageDestinationNotice.hidden = false;
-  messageSubmitButton.textContent = 'Send to account';
+  messageSubmitButton.textContent = 'Send note to account';
 }
 
 document.querySelectorAll('a[href="#write"]').forEach(trigger => {
@@ -782,6 +940,7 @@ document.querySelectorAll('a[href="#write"]').forEach(trigger => {
 if (isLegacyRecipientLink || window.location.hash === '#write') {
   messageDialog.showModal();
 }
+if (window.location.hash === '#account') accountDialog.showModal();
 
 document.getElementById('closeDialog').addEventListener('click', () => {
   messageDialog.close();
@@ -913,6 +1072,7 @@ messageForm.addEventListener('submit', async event => {
   messageSubmitButton.disabled = true;
   try {
     if (!auth.currentUser) await signInAnonymously(auth);
+    if (!profileUid && auth.currentUser) payload.authorUid = auth.currentUser.uid;
     const batch = writeBatch(db);
     if (profileUid) {
       batch.set(doc(collection(db, 'users', profileUid, 'inbox')), payload);
@@ -951,3 +1111,150 @@ messageForm.addEventListener('submit', async event => {
   messageDialog.close();
   notesContainer.firstElementChild?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 });
+
+const trendDialog = document.getElementById('trendDialog');
+const trendForm = document.getElementById('trendForm');
+const trendStatus = document.getElementById('trendStatus');
+const trendSongSearch = document.getElementById('trendSongSearch');
+const trendSongResults = document.getElementById('trendSongResults');
+const trendSelectedSong = document.getElementById('trendSelectedSong');
+const clearTrendSong = document.getElementById('clearTrendSong');
+const trendVisibility = document.getElementById('trendVisibility');
+const trendOwnWallField = document.getElementById('trendOwnWallField');
+const trendShowOnOwnWall = document.getElementById('trendShowOnOwnWall');
+let selectedTrendSong = null;
+let trendSearchTimeout;
+let trendSearchController;
+
+function openTrendComposer() {
+  trendStatus.textContent = '';
+  const registeredUser = Boolean(auth.currentUser && !auth.currentUser.isAnonymous);
+  const isPrivate = trendVisibility.value === 'private';
+  trendOwnWallField.hidden = !registeredUser;
+  trendShowOnOwnWall.disabled = isPrivate;
+  if (!registeredUser) trendShowOnOwnWall.checked = false;
+  if (isPrivate && registeredUser) trendShowOnOwnWall.checked = true;
+  trendDialog.showModal();
+}
+
+document.getElementById('openTrendComposer').addEventListener('click', openTrendComposer);
+document.getElementById('closeTrendDialog').addEventListener('click', () => trendDialog.close());
+trendDialog.addEventListener('click', event => {
+  if (event.target === trendDialog) trendDialog.close();
+});
+
+trendVisibility.addEventListener('change', () => {
+  const isPrivate = trendVisibility.value === 'private';
+  trendShowOnOwnWall.disabled = isPrivate;
+  if (isPrivate && auth.currentUser && !auth.currentUser.isAnonymous) {
+    trendShowOnOwnWall.checked = true;
+  }
+});
+
+trendSongSearch.addEventListener('input', () => {
+  window.clearTimeout(trendSearchTimeout);
+  if (trendSearchController) trendSearchController.abort();
+  const term = trendSongSearch.value.trim();
+  if (term.length < 2) {
+    trendSongResults.textContent = term ? 'Type at least 2 characters to search.' : 'Search for a song or artist.';
+    return;
+  }
+  trendSongResults.textContent = 'Searching...';
+  trendSearchTimeout = window.setTimeout(async () => {
+    trendSearchController = new AbortController();
+    try {
+      const response = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&limit=6`, {
+        signal: trendSearchController.signal
+      });
+      if (!response.ok) throw new Error('Song search unavailable');
+      const data = await response.json();
+      trendSongResults.replaceChildren();
+      if (!data.results.length) {
+        trendSongResults.textContent = 'No songs found. Try another search.';
+        return;
+      }
+      data.results.forEach(track => {
+        const result = document.createElement('button');
+        const details = document.createElement('span');
+        const title = document.createElement('strong');
+        const artist = document.createElement('span');
+        result.className = 'song-result';
+        result.type = 'button';
+        details.className = 'song-result-details';
+        title.textContent = track.trackName;
+        artist.textContent = track.artistName;
+        details.append(title, artist);
+        result.append(details);
+        result.addEventListener('click', () => {
+          selectedTrendSong = track;
+          trendSelectedSong.textContent = `${track.trackName} - ${track.artistName}`;
+          clearTrendSong.hidden = false;
+          trendSongResults.replaceChildren();
+        });
+        trendSongResults.append(result);
+      });
+    } catch (error) {
+      if (error.name !== 'AbortError') {
+        console.error('Unable to search for trend songs:', error);
+        trendSongResults.textContent = 'Song search is unavailable right now. Please try again.';
+      }
+    }
+  }, 300);
+});
+
+clearTrendSong.addEventListener('click', () => {
+  selectedTrendSong = null;
+  trendSelectedSong.textContent = 'No song selected';
+  clearTrendSong.hidden = true;
+});
+
+trendForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  trendStatus.textContent = '';
+  const user = auth.currentUser;
+  const visibility = document.getElementById('trendVisibility').value;
+  if (visibility === 'private' && (!user || user.isAnonymous)) {
+    trendStatus.textContent = 'Sign in to create a private trend. Public trends do not require an account.';
+    return;
+  }
+  const submitButton = document.getElementById('submitTrend');
+  submitButton.disabled = true;
+  try {
+    if (!auth.currentUser) await signInAnonymously(auth);
+    const author = auth.currentUser;
+    const showUsername = document.getElementById('trendShowUsername').checked;
+    const trend = {
+      message: document.getElementById('trendText').value.trim(),
+      authorUid: author.uid,
+      showUsername,
+      authorName: showUsername ? author.displayName || 'Anonymous' : '',
+      visibility,
+      showOnOwnWall: Boolean(!author.isAnonymous && (visibility === 'private' || trendShowOnOwnWall.checked)),
+      allowTextComments: document.getElementById('trendTextComments').checked,
+      allowMusicComments: document.getElementById('trendMusicComments').checked,
+      createdAt: serverTimestamp()
+    };
+    if (selectedTrendSong) {
+      trend.songTitle = selectedTrendSong.trackName || '';
+      trend.songArtist = selectedTrendSong.artistName || '';
+      trend.artworkUrl = selectedTrendSong.artworkUrl100 || selectedTrendSong.artworkUrl60 || '';
+      trend.previewUrl = selectedTrendSong.previewUrl || '';
+      trend.trackUrl = `https://open.spotify.com/search/${encodeURIComponent(`${trend.songTitle} ${trend.songArtist}`.trim())}`;
+    }
+    await addDoc(collection(db, 'trends'), trend);
+    trendForm.reset();
+    selectedTrendSong = null;
+    trendSelectedSong.textContent = 'No song selected';
+    clearTrendSong.hidden = true;
+    trendSongSearch.value = '';
+    trendSongResults.textContent = 'Search for a song or artist.';
+    trendDialog.close();
+  } catch (error) {
+    console.error('Unable to publish trend:', error);
+    trendStatus.textContent = `Your trend could not be published (${error.code || 'unknown error'}). Please try again.`;
+  } finally {
+    submitButton.disabled = false;
+  }
+});
+
+if (window.location.hash === '#trend') openTrendComposer();

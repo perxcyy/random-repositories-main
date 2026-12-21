@@ -8,13 +8,16 @@ const browseTitle = document.getElementById('browseTitle');
 const browseDescription = document.getElementById('browseDescription');
 const browseWriteLink = document.getElementById('browseWriteLink');
 const params = new URLSearchParams(window.location.search);
-const recipientUid = params.get('to')?.trim() || '';
+const profileUid = (params.get('u') || params.get('to') || '').trim();
+const profileName = params.get('name')?.trim() || '';
 
-if (recipientUid) {
+if (profileUid) {
   browseLabel.textContent = 'ACCOUNT MESSAGES';
-  browseTitle.textContent = 'Messages for this account';
+  browseTitle.textContent = profileName ? `Messages for ${profileName}` : 'Messages for this account';
   browseDescription.textContent = "All messages shown on this account's homepage wall.";
-  browseWriteLink.href = `index.html?to=${encodeURIComponent(recipientUid)}#write`;
+  const profileParams = new URLSearchParams({ u: profileUid });
+  if (profileName) profileParams.set('name', profileName);
+  browseWriteLink.href = `index.html?${profileParams}#write`;
 }
 
 if (localStorage.getItem('theme') !== 'light') {
@@ -101,8 +104,8 @@ function renderMessages(messages) {
   applyBrowseSearch(browseSearch.value);
 }
 
-const messagesQuery = recipientUid
-  ? query(collection(db, 'users', recipientUid, 'inbox'), orderBy('createdAt', 'desc'))
+const messagesQuery = profileUid
+  ? query(collection(db, 'users', profileUid, 'inbox'), orderBy('createdAt', 'desc'))
   : query(collection(db, 'messages'), orderBy('createdAt', 'desc'));
 
 onSnapshot(
@@ -111,7 +114,7 @@ onSnapshot(
     renderMessages(snapshot.docs.map(docSnap => docSnap.data()));
   },
   error => console.error(
-    recipientUid
+    profileUid
       ? "Unable to load this account's messages from Firestore:"
       : 'Unable to load public messages from Firestore:',
     error

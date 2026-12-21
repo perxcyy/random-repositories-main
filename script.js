@@ -38,19 +38,28 @@ const browseLink = document.getElementById('browseLink');
 const readMessagesLink = document.getElementById('readMessagesLink');
 const wallNavigationLink = document.getElementById('wallNavigationLink');
 const params = new URLSearchParams(window.location.search);
-const recipientUid = params.get('to')?.trim() || '';
-const isAccountLink = Boolean(recipientUid);
-const isFreedomWallView = params.get('wall') === 'public';
+const profileUid = (params.get('u') || params.get('to') || '').trim();
+const profileName = params.get('name')?.trim() || '';
+const isProfileView = Boolean(profileUid);
+const isLegacyRecipientLink = !params.get('u') && Boolean(params.get('to')?.trim());
 let isCreatingAccount = true;
 
-function updateHomepageIntro(username = '') {
+function updateHomepageIntro(username = '', isProfile = false) {
   const displayName = username.trim();
   homeEyebrow.textContent = displayName
     ? `${displayName}'s little space for unsent words`
     : 'A little space for unsent words';
   homeIntro.textContent = displayName
     ? `Leave ${displayName} a thought, a secret, or a message for everyone.`
-    : 'Leave a thought, a secret, or a message for everyone. Read notes shared by the community.';
+    : isProfile
+      ? 'Leave a thought, a secret, or a message for this account.'
+      : 'Leave a thought, a secret, or a message for everyone. Read notes shared by the community.';
+}
+
+function getAccountPageUrl(uid, username = '') {
+  const searchParams = new URLSearchParams({ u: uid });
+  if (username.trim()) searchParams.set('name', username.trim());
+  return `${window.location.origin}${window.location.pathname}?${searchParams.toString()}`;
 }
 
 accountTrigger.addEventListener('click', () => accountDialog.showModal());
@@ -90,7 +99,6 @@ accountForm.addEventListener('submit', async event => {
       const credential = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(credential.user, { displayName: username });
       accountProfileUsername.value = username;
-      updateHomepageIntro(username);
     } else {
       await signInWithEmailAndPassword(auth, email, password);
     }
@@ -126,7 +134,11 @@ saveProfileUsernameButton.addEventListener('click', async () => {
   saveProfileUsernameButton.disabled = true;
   try {
     await updateProfile(user, { displayName: username });
-    updateHomepageIntro(username);
+    accountShareLink.value = getAccountPageUrl(user.uid, username);
+    if (!isProfileView) wallNavigationLink.href = getAccountPageUrl(user.uid, username);
+    if (isProfileView && user.uid === profileUid) {
+      updateHomepageIntro(username, true);
+    }
     accountStatus.textContent = 'Your username has been saved.';
   } catch (error) {
     console.error('Unable to save the profile username:', error);
@@ -375,31 +387,33 @@ onAuthStateChanged(auth, user => {
   const registeredUser = Boolean(user && !user.isAnonymous);
   accountForm.hidden = registeredUser;
   accountSignedIn.hidden = !registeredUser;
-  const isPublicWallView = isAccountLink || isFreedomWallView;
+  const isOwnProfile = Boolean(registeredUser && isProfileView && user.uid === profileUid);
+  const displayedProfileName = isOwnProfile ? user.displayName || profileName : profileName;
   wallNavigationLink.hidden = !registeredUser;
-  wallNavigationLink.textContent = isPublicWallView ? 'My wall' : 'Freedom wall';
-  wallNavigationLink.href = isPublicWallView ? 'index.html' : 'index.html?wall=public';
+  wallNavigationLink.textContent = isOwnProfile ? 'Freedom wall' : 'My wall';
+  wallNavigationLink.href = isOwnProfile
+    ? 'index.html'
+    : registeredUser
+      ? getAccountPageUrl(user.uid, user.displayName || '')
+      : 'index.html';
   accountUserEmail.textContent = user?.email || '';
   accountProfileUsername.value = user?.displayName || '';
-  updateHomepageIntro(registeredUser && !isAccountLink ? user.displayName || '' : '');
+  updateHomepageIntro(isProfileView ? displayedProfileName : '', isProfileView);
   accountTrigger.textContent = registeredUser ? 'My account' : 'Account';
   accountShareLink.value = registeredUser
-    ? `${window.location.origin}${window.location.pathname}?to=${encodeURIComponent(user.uid)}`
+    ? getAccountPageUrl(user.uid, user.displayName || '')
     : '';
-  const inboxUid = registeredUser && !isAccountLink && !isFreedomWallView ? user.uid : recipientUid;
-  const messagesUrl = inboxUid ? `browse.html?to=${encodeURIComponent(inboxUid)}` : 'browse.html';
+  const browseParams = new URLSearchParams({ u: profileUid });
+  if (profileName) browseParams.set('name', profileName);
+  const messagesUrl = isProfileView ? `browse.html?${browseParams}` : 'browse.html';
   browseLink.href = messagesUrl;
   readMessagesLink.href = messagesUrl;
   if (user) accountStatus.textContent = '';
 
-  if (isAccountLink || isFreedomWallView) {
-    wallLabel.textContent = 'PUBLIC WALL';
-    wallTitle.textContent = 'Notes from everyone';
-    subscribeToWall();
-  } else if (registeredUser) {
+  if (isProfileView) {
     wallLabel.textContent = 'YOUR INBOX';
     wallTitle.textContent = 'Messages sent to you';
-    subscribeToInbox(user.uid);
+    subscribeToInbox(profileUid);
   } else {
     wallLabel.textContent = 'FREEDOM WALL';
     wallTitle.textContent = 'Notes from everyone';
@@ -441,7 +455,7 @@ const songLoopNote = document.getElementById('songLoopNote');
 let songSearchTimeout;
 let songSearchController;
 
-if (isAccountLink) {
+if (isProfileView) {
   messageDestinationLabel.textContent = 'A NOTE FOR THIS ACCOUNT';
   dialogTitle.textContent = 'Send a message to this account';
   messageDestinationNotice.textContent = 'This message will appear in the account inbox and in Read Messages for visitors.';
@@ -456,7 +470,7 @@ document.querySelectorAll('a[href="#write"]').forEach(trigger => {
   });
 });
 
-if (isAccountLink || window.location.hash === '#write') {
+if (isLegacyRecipientLink || window.location.hash === '#write') {
   messageDialog.showModal();
 }
 
@@ -599,23 +613,14 @@ messageForm.addEventListener('submit', async event => {
     payload.previewUrl = previewUrl;
   }
   if (signoff) payload.signoff = signoff;
-  const inboxUid = auth.currentUser && !auth.currentUser.isAnonymous
-    ? auth.currentUser.uid
-    : '';
-
   messageSubmitButton.disabled = true;
   try {
     if (!auth.currentUser) await signInAnonymously(auth);
     const batch = writeBatch(db);
-    if (recipientUid) {
-      batch.set(doc(collection(db, 'users', recipientUid, 'inbox')), payload);
+    if (profileUid) {
+      batch.set(doc(collection(db, 'users', profileUid, 'inbox')), payload);
     } else {
-      const publicMessage = doc(collection(db, 'messages'));
-      batch.set(publicMessage, payload);
-      if (inboxUid) {
-        const inboxMessage = doc(collection(db, 'users', inboxUid, 'inbox'), publicMessage.id);
-        batch.set(inboxMessage, payload);
-      }
+      batch.set(doc(collection(db, 'messages')), payload);
     }
     await batch.commit();
   } catch (error) {
@@ -624,7 +629,7 @@ messageForm.addEventListener('submit', async event => {
       'auth/operation-not-allowed': 'Guest posting is disabled in Firebase. Enable Anonymous sign-in in Firebase Authentication.',
       'auth/admin-restricted-operation': 'Guest posting is restricted. Check your Firebase Authentication settings.',
       'auth/network-request-failed': 'Could not connect to Firebase. Check your internet connection and try again.',
-      'permission-denied': recipientUid
+      'permission-denied': profileUid
         ? 'Firestore rules rejected this message. Allow signed-in visitors to write to the recipient inbox.'
         : 'Firestore rules rejected this post. Allow signed-in guest users to add public messages and account users to write to their inbox.',
       'unavailable': 'Firestore is temporarily unavailable. Please try again.'

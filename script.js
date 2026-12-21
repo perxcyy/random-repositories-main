@@ -452,6 +452,7 @@ messageForm.addEventListener('submit', async event => {
     console.error('Unable to save message to Firestore:', error);
     const messages = {
       'auth/operation-not-allowed': 'Guest posting is disabled in Firebase. Enable Anonymous sign-in in Firebase Authentication.',
+      'auth/admin-restricted-operation': 'Guest posting is restricted. Check your Firebase Authentication settings.',
       'auth/network-request-failed': 'Could not connect to Firebase. Check your internet connection and try again.',
       'permission-denied': 'Firestore rules rejected this post. Allow signed-in guest users to add messages.',
       'unavailable': 'Firestore is temporarily unavailable. Please try again.'

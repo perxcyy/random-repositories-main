@@ -430,6 +430,7 @@ nav a:hover {
   animation-duration: 7s;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
+  animation-direction: alternate;
 }
 
 .carousel-track.is-animated {

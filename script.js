@@ -15,7 +15,7 @@ import {
   where,
   orderBy,
   onSnapshot
-} from "./firebase.js";
+} from "./firebase.js?v=20261221-landing";
 
 const accountForm = document.getElementById('accountForm');
 const accountDialog = document.getElementById('accountDialog');

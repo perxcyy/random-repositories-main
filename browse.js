@@ -1,4 +1,4 @@
-import { db, collection, query, orderBy, onSnapshot } from './firebase.js';
+import { db, collection, query, orderBy, onSnapshot } from './firebase.js?v=20261221-landing';
 
 const browseThemeToggle = document.getElementById('themeToggle');
 const browseSearch = document.getElementById('browseSearch');

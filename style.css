@@ -43,10 +43,63 @@ html {
 }
 
 body {
+  position: relative;
+  isolation: isolate;
   background: var(--bg);
   color: var(--text);
   font-family: 'DM Sans', sans-serif;
   transition: background .25s, color .25s;
+}
+
+body::before,
+body::after {
+  position: fixed;
+  inset: -8%;
+  z-index: -1;
+  content: "";
+  pointer-events: none;
+}
+
+body::before {
+  background-image:
+    radial-gradient(circle at 8% 14%, var(--sparkle) 0 1px, transparent 2px),
+    radial-gradient(circle at 19% 73%, var(--sparkle) 0 1px, transparent 2px),
+    radial-gradient(circle at 33% 29%, var(--sparkle) 0 1px, transparent 2px),
+    radial-gradient(circle at 48% 84%, var(--sparkle) 0 1px, transparent 2px),
+    radial-gradient(circle at 64% 18%, var(--sparkle) 0 1px, transparent 2px),
+    radial-gradient(circle at 77% 55%, var(--sparkle) 0 1px, transparent 2px),
+    radial-gradient(circle at 91% 31%, var(--sparkle) 0 1px, transparent 2px);
+  background-repeat: no-repeat;
+  animation: ambient-dust-drift 42s ease-in-out infinite alternate;
+}
+
+body::after {
+  background:
+    radial-gradient(ellipse at 18% 26%, var(--sparkle), transparent 28%),
+    radial-gradient(ellipse at 83% 72%, var(--sparkle), transparent 30%);
+  filter: blur(28px);
+  opacity: .32;
+  animation: ambient-glow-drift 30s ease-in-out infinite alternate;
+}
+
+@keyframes ambient-dust-drift {
+  0% {
+    opacity: .45;
+    transform: translate3d(-5px, 6px, 0);
+  }
+  100% {
+    opacity: .9;
+    transform: translate3d(8px, -8px, 0);
+  }
+}
+
+@keyframes ambient-glow-drift {
+  0% {
+    transform: translate3d(-1%, 1%, 0) scale(.98);
+  }
+  100% {
+    transform: translate3d(1%, -1%, 0) scale(1.03);
+  }
 }
 
 
@@ -320,16 +373,16 @@ nav a:hover {
   grid-column: 1 / -1;
   align-items: center;
   justify-content: center;
-  min-height: clamp(420px, 72vh, 620px);
-  padding: 32px;
+  min-height: 260px;
+  padding: 22px;
 }
 
 .weekly-song-empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 25px;
-  width: min(100%, 520px);
+  gap: 15px;
+  width: min(100%, 440px);
   text-align: center;
 }
 
@@ -338,8 +391,8 @@ nav a:hover {
 }
 
 .weekly-song-empty-icon {
-  width: 82px;
-  height: 82px;
+  width: 58px;
+  height: 58px;
   color: var(--muted);
   opacity: .7;
 }
@@ -352,8 +405,8 @@ nav a:hover {
 .weekly-song-empty-state p {
   margin: 0;
   color: var(--muted);
-  font-size: 17px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .weekly-song-list-heading {
@@ -883,6 +936,11 @@ nav a:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after {
+    animation: none;
+  }
+
   .carousel-track {
     animation: none;
   }

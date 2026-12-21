@@ -248,6 +248,38 @@ nav a:hover {
   overflow-wrap: anywhere;
 }
 
+.account-link-label {
+  display: block;
+  margin-top: 16px;
+  color: var(--text);
+  font-size: 11px;
+}
+
+.account-link-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.account-link-row input {
+  min-width: 0;
+  flex: 1;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 10px;
+}
+
+.account-link-row button {
+  flex: none;
+  padding: 10px 12px;
+  font-size: 10px;
+}
+
 .account-signout {
   margin-top: 12px;
 }
@@ -325,6 +357,15 @@ nav a:hover {
   display: flex;
   flex-direction: column;
   gap: 17px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+}
+
+.wall-status {
+  margin-top: 18px;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .browse-page {
@@ -379,34 +420,36 @@ nav a:hover {
 .carousel-row {
   --carousel-gap: 17px;
   width: 100%;
-  overflow-x: auto;
-  scrollbar-width: thin;
-}
-
-.carousel-row::-webkit-scrollbar {
-  height: 5px;
-}
-
-.carousel-row::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 5px;
+  overflow: hidden;
 }
 
 .carousel-track {
   display: flex;
   width: max-content;
   gap: var(--carousel-gap);
-  animation: carousel-idle 7s ease-in-out infinite alternate;
+  animation-duration: 7s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
 }
 
 .carousel-track.is-animated {
-  animation-name: carousel-pan;
   animation-duration: var(--carousel-duration, 30s);
-  animation-timing-function: linear;
 }
 
-.carousel-row:nth-child(even) .carousel-track.is-animated {
-  animation-direction: alternate-reverse;
+.carousel-row[data-direction="left-to-right"] .carousel-track {
+  animation-name: carousel-idle-left-to-right;
+}
+
+.carousel-row[data-direction="right-to-left"] .carousel-track {
+  animation-name: carousel-idle-right-to-left;
+}
+
+.carousel-row[data-direction="left-to-right"] .carousel-track.is-animated {
+  animation-name: carousel-left-to-right;
+}
+
+.carousel-row[data-direction="right-to-left"] .carousel-track.is-animated {
+  animation-name: carousel-right-to-left;
 }
 
 .carousel-row:hover .carousel-track,
@@ -427,13 +470,37 @@ nav a:hover {
   flex: 0 0 clamp(230px, 28vw, 340px);
 }
 
-@keyframes carousel-idle {
+@keyframes carousel-idle-left-to-right {
+  from {
+    transform: translateX(-50px);
+  }
   to {
-    transform: translateX(50px);
+    transform: translateX(0);
   }
 }
 
-@keyframes carousel-pan {
+@keyframes carousel-idle-right-to-left {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50px);
+  }
+}
+
+@keyframes carousel-left-to-right {
+  from {
+    transform: translateX(calc(-1 * var(--carousel-distance, 0px)));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes carousel-right-to-left {
+  from {
+    transform: translateX(0);
+  }
   to {
     transform: translateX(calc(-1 * var(--carousel-distance, 0px)));
   }
@@ -589,6 +656,16 @@ nav a:hover {
   font-size: 36px;
   font-weight: 500;
   line-height: 1;
+}
+
+.message-destination-notice {
+  margin: -8px 0 18px;
+  padding: 11px 13px;
+  border-left: 2px solid var(--accent);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 11px;
+  line-height: 1.6;
 }
 
 .dialog-close {
@@ -1044,6 +1121,13 @@ nav a:hover {
   height: 4px;
   accent-color: #fff;
   cursor: pointer;
+}
+
+.music-audio-error {
+  margin-top: 10px;
+  color: #ffe2e2;
+  font-size: 10px;
+  line-height: 1.4;
 }
 
 #readerAudio {

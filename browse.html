@@ -14,7 +14,7 @@
     <a class="logo" href="index.html">unsent.</a>
     <nav>
       <a href="browse.html" aria-current="page">Browse</a>
-      <a href="index.html#write">Write</a>
+      <a href="index.html#write" id="browseWriteLink">Write</a>
       <button class="about-trigger" id="openAbout" type="button">About me</button>
       <button class="theme" id="themeToggle" aria-label="Toggle theme">☾</button>
     </nav>
@@ -23,9 +23,9 @@
   <main class="browse-page">
     <section class="browse-heading">
       <div>
-        <div class="section-label">THE COMMUNITY</div>
-        <h1>Notes from the wall</h1>
-        <p>Little things people needed to say.</p>
+        <div class="section-label" id="browseLabel">THE COMMUNITY</div>
+        <h1 id="browseTitle">Notes from the wall</h1>
+        <p id="browseDescription">Little things people needed to say.</p>
       </div>
       <input class="search" id="browseSearch" type="search" placeholder="Search messages..." aria-label="Search messages">
     </section>
@@ -42,7 +42,7 @@
   <dialog class="message-reader" id="messageReader" aria-label="Read message">
     <article class="reader-note">
       <p class="reader-message" id="readerMessage"></p>
-      <section class="reader-music-player" id="readerMusicPlayer" aria-label="Song preview" hidden>
+      <section class="reader-music-player" id="readerMusicPlayer" aria-label="Song player" hidden>
         <div class="music-player-main">
           <img class="music-artwork" id="readerArtwork" alt="" hidden>
           <div class="music-track-info">
@@ -50,13 +50,14 @@
             <span id="readerTrackArtist"></span>
             <a id="readerTrackLink" target="_blank" rel="noopener noreferrer" hidden>Open in Apple Music ↗</a>
           </div>
-          <button class="music-play" id="readerPlay" type="button" aria-label="Play song preview">▶</button>
+          <button class="music-play" id="readerPlay" type="button" aria-label="Play song">▶</button>
         </div>
-        <div class="music-progress">
+        <div class="music-progress" id="readerProgressContainer">
           <span id="readerCurrentTime">0:00</span>
-          <input id="readerProgress" type="range" min="0" max="30" step="0.1" value="0" aria-label="Song preview position">
+          <input id="readerProgress" type="range" min="0" max="30" step="0.1" value="0" aria-label="Song position">
           <span id="readerDuration">0:30</span>
         </div>
+        <p class="music-audio-error" id="readerAudioError" role="status" hidden></p>
         <audio id="readerAudio" preload="none"></audio>
       </section>
       <div class="reader-signoff" id="readerSignoff" hidden></div>

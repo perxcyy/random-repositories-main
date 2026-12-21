@@ -24,7 +24,7 @@
     <div class="logo">unsent.</div>
 
     <nav>
-      <a href="browse.html">Browse</a>
+      <a href="browse.html" id="browseLink">Browse</a>
       <a href="#write">Write</a>
       <button class="account-trigger" id="openAccount" type="button">Account</button>
       <button class="about-trigger" id="openAbout" type="button">About me</button>
@@ -43,7 +43,7 @@
   <!-- HERO SECTION -->
   <section class="hero">
 
-    <div class="eyebrow">
+    <div class="eyebrow" id="homeEyebrow">
       A little space for unsent words
     </div>
 
@@ -52,7 +52,7 @@
       better left here.
     </h1>
 
-    <p>
+    <p id="homeIntro">
       Leave a thought, a secret, or a message for everyone.
       Read notes shared by the community.
     </p>
@@ -62,7 +62,11 @@
         Leave a message
       </a>
 
-      <a href="browse.html" class="secondary">
+      <a href="index.html" class="secondary" id="wallNavigationLink" hidden>
+        My wall
+      </a>
+
+      <a href="browse.html" class="secondary" id="readMessagesLink">
         Read messages
       </a>
     </div>
@@ -75,8 +79,8 @@
     <div class="wall-heading">
 
       <div>
-        <div class="section-label">FREEDOM WALL</div>
-        <h2>Notes from everyone</h2>
+        <div class="section-label" id="wallLabel">FREEDOM WALL</div>
+        <h2 id="wallTitle">Notes from everyone</h2>
       </div>
 
       <input
@@ -94,6 +98,7 @@
     <div class="notes" id="notes">
 
     </div>
+    <p class="wall-status" id="wallStatus" role="status" aria-live="polite" hidden></p>
 
   </section>
 
@@ -120,6 +125,10 @@
       </div>
       <p class="account-description">An account is optional. You can post on the wall without signing in.</p>
       <form class="account-form" id="accountForm">
+        <label class="form-field" id="accountUsernameField" for="accountUsername">
+          Username
+          <input id="accountUsername" name="username" type="text" maxlength="32" autocomplete="nickname" required>
+        </label>
         <label class="form-field" for="accountEmail">
           Email
           <input id="accountEmail" name="email" type="email" autocomplete="email" required>
@@ -136,6 +145,16 @@
       <p class="account-status" id="accountStatus" role="status" aria-live="polite"></p>
       <div class="account-signed-in" id="accountSignedIn" hidden>
         <p>Signed in as <strong id="accountUserEmail"></strong></p>
+        <label class="account-link-label" for="accountProfileUsername">Username</label>
+        <div class="account-link-row">
+          <input id="accountProfileUsername" type="text" maxlength="32" autocomplete="nickname">
+          <button class="secondary" id="saveProfileUsername" type="button">Save</button>
+        </div>
+        <label class="account-link-label" for="accountShareLink">Your account message link</label>
+        <div class="account-link-row">
+          <input id="accountShareLink" type="url" readonly>
+          <button class="secondary" id="copyAccountLink" type="button">Copy link</button>
+        </div>
         <button class="secondary account-signout" id="accountSignOut" type="button">Sign out</button>
       </div>
     </div>
@@ -145,12 +164,13 @@
     <div class="dialog-panel">
       <div class="dialog-header">
         <div>
-          <div class="section-label">A NOTE FOR THE WALL</div>
+          <div class="section-label" id="messageDestinationLabel">A NOTE FOR THE WALL</div>
           <h2 id="dialogTitle">Leave a message</h2>
         </div>
 
         <button class="dialog-close" id="closeDialog" type="button" aria-label="Close dialog">×</button>
       </div>
+      <p class="message-destination-notice" id="messageDestinationNotice" hidden></p>
 
       <form id="messageForm">
         <label class="form-field" for="messageText">
@@ -178,7 +198,7 @@
             <input id="songSearch" type="search" placeholder="Search by song or artist..." autocomplete="off">
             <div class="song-results" id="songResults" aria-live="polite"></div>
           </div>
-          <p class="song-loop-note" id="songLoopNote" hidden>The short preview loops automatically. Open the full track in Apple Music.</p>
+          <p class="song-loop-note" id="songLoopNote" hidden>The selected 30-second song clip loops automatically.</p>
         </div>
 
         <label class="form-field" for="signoffInput">
@@ -195,7 +215,7 @@
   <dialog class="message-reader" id="messageReader" aria-label="Read message">
     <article class="reader-note">
       <p class="reader-message" id="readerMessage"></p>
-      <section class="reader-music-player" id="readerMusicPlayer" aria-label="Song preview" hidden>
+      <section class="reader-music-player" id="readerMusicPlayer" aria-label="Song player" hidden>
         <div class="music-player-main">
           <img class="music-artwork" id="readerArtwork" alt="" hidden>
           <div class="music-track-info">
@@ -203,13 +223,14 @@
             <span id="readerTrackArtist"></span>
             <a id="readerTrackLink" target="_blank" rel="noopener noreferrer" hidden>Open in Apple Music ↗</a>
           </div>
-          <button class="music-play" id="readerPlay" type="button" aria-label="Play song preview">▶</button>
+          <button class="music-play" id="readerPlay" type="button" aria-label="Play song">▶</button>
         </div>
-        <div class="music-progress">
+        <div class="music-progress" id="readerProgressContainer">
           <span id="readerCurrentTime">0:00</span>
-          <input id="readerProgress" type="range" min="0" max="30" step="0.1" value="0" aria-label="Song preview position">
+          <input id="readerProgress" type="range" min="0" max="30" step="0.1" value="0" aria-label="Song position">
           <span id="readerDuration">0:30</span>
         </div>
+        <p class="music-audio-error" id="readerAudioError" role="status" hidden></p>
         <audio id="readerAudio" preload="none"></audio>
       </section>
       <div class="reader-signoff" id="readerSignoff" hidden></div>

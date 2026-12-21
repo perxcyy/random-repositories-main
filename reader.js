@@ -7,8 +7,10 @@ const readerTrackArtist = document.getElementById('readerTrackArtist');
 const readerTrackLink = document.getElementById('readerTrackLink');
 const readerPlay = document.getElementById('readerPlay');
 const readerProgress = document.getElementById('readerProgress');
+const readerProgressContainer = document.getElementById('readerProgressContainer');
 const readerCurrentTime = document.getElementById('readerCurrentTime');
 const readerDuration = document.getElementById('readerDuration');
+const readerAudioError = document.getElementById('readerAudioError');
 const readerSignoff = document.getElementById('readerSignoff');
 const readerTime = document.getElementById('readerTime');
 const readerAudio = document.getElementById('readerAudio');
@@ -46,6 +48,8 @@ function openMessageReader(note) {
   readerMessage.textContent = '';
   readerTrackTitle.textContent = title;
   readerTrackArtist.textContent = artist;
+  readerAudioError.hidden = true;
+  readerAudioError.textContent = '';
   readerTrackLink.href = trackUrl || '#';
   readerTrackLink.hidden = !trackUrl;
   readerArtwork.hidden = !artworkUrl;
@@ -55,7 +59,9 @@ function openMessageReader(note) {
   } else {
     readerArtwork.removeAttribute('src');
   }
-  readerMusicPlayer.hidden = !(previewUrl && song);
+  readerMusicPlayer.hidden = !(song && (previewUrl || trackUrl));
+  readerPlay.hidden = !previewUrl;
+  readerProgressContainer.hidden = !previewUrl;
   readerSignoff.textContent = signoff;
   readerSignoff.hidden = !signoff;
   readerTime.textContent = timestamp?.textContent || '';
@@ -65,7 +71,7 @@ function openMessageReader(note) {
   readerAudio.removeAttribute('src');
   readerAudio.onloadedmetadata = null;
   readerPlay.textContent = '▶';
-  readerPlay.setAttribute('aria-label', 'Play song preview');
+  readerPlay.setAttribute('aria-label', 'Play song');
 
   if (!messageReader.open) messageReader.showModal();
 
@@ -74,7 +80,8 @@ function openMessageReader(note) {
     readerAudio.onloadedmetadata = () => {
       readerAudio.currentTime = 0;
       updateAudioProgress();
-      readerAudio.play().catch(error => console.error('Unable to play song preview:', error));
+      readerAudioError.hidden = true;
+      readerAudio.play().catch(error => console.error('Unable to play song:', error));
     };
     readerAudio.load();
   }
@@ -120,7 +127,7 @@ readerMusicPlayer.addEventListener('click', event => event.stopPropagation());
 
 readerPlay.addEventListener('click', () => {
   if (readerAudio.paused) {
-    readerAudio.play().catch(error => console.error('Unable to play song preview:', error));
+    readerAudio.play().catch(error => console.error('Unable to play song:', error));
   } else {
     readerAudio.pause();
   }
@@ -134,19 +141,20 @@ readerProgress.addEventListener('input', () => {
 readerAudio.addEventListener('timeupdate', updateAudioProgress);
 readerAudio.addEventListener('play', () => {
   readerPlay.textContent = 'Ⅱ';
-  readerPlay.setAttribute('aria-label', 'Pause song preview');
+  readerPlay.setAttribute('aria-label', 'Pause song');
 });
 readerAudio.addEventListener('pause', () => {
   readerPlay.textContent = '▶';
-  readerPlay.setAttribute('aria-label', 'Play song preview');
+  readerPlay.setAttribute('aria-label', 'Play song');
 });
-readerAudio.addEventListener('timeupdate', () => {
-  if (!readerAudio.paused && readerAudio.duration && readerAudio.currentTime >= readerAudio.duration - 0.15) {
-    readerAudio.currentTime = 0;
-  }
+readerAudio.addEventListener('ended', () => {
+  readerAudio.currentTime = 0;
+  readerAudio.play().catch(error => console.error('Unable to replay song:', error));
 });
 readerAudio.addEventListener('error', () => {
-  console.error('Unable to load song preview:', readerAudio.error);
+  console.error('Unable to load song audio:', readerAudio.error);
+  readerAudioError.textContent = 'This song clip could not be loaded. Please try again later.';
+  readerAudioError.hidden = false;
 });
 
 readerArtwork.addEventListener('error', () => {

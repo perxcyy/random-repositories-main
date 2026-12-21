@@ -2,12 +2,14 @@ import {
   auth,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  updateProfile,
   signInAnonymously,
   signOut,
   onAuthStateChanged,
   db,
   collection,
-  addDoc,
+  doc,
+  writeBatch,
   serverTimestamp,
   query,
   orderBy,
@@ -24,7 +26,32 @@ const accountStatus = document.getElementById('accountStatus');
 const accountSignedIn = document.getElementById('accountSignedIn');
 const accountUserEmail = document.getElementById('accountUserEmail');
 const accountPassword = document.getElementById('accountPassword');
+const accountUsernameField = document.getElementById('accountUsernameField');
+const accountUsernameInput = document.getElementById('accountUsername');
+const accountProfileUsername = document.getElementById('accountProfileUsername');
+const saveProfileUsernameButton = document.getElementById('saveProfileUsername');
+const accountShareLink = document.getElementById('accountShareLink');
+const copyAccountLinkButton = document.getElementById('copyAccountLink');
+const homeEyebrow = document.getElementById('homeEyebrow');
+const homeIntro = document.getElementById('homeIntro');
+const browseLink = document.getElementById('browseLink');
+const readMessagesLink = document.getElementById('readMessagesLink');
+const wallNavigationLink = document.getElementById('wallNavigationLink');
+const params = new URLSearchParams(window.location.search);
+const recipientUid = params.get('to')?.trim() || '';
+const isAccountLink = Boolean(recipientUid);
+const isFreedomWallView = params.get('wall') === 'public';
 let isCreatingAccount = true;
+
+function updateHomepageIntro(username = '') {
+  const displayName = username.trim();
+  homeEyebrow.textContent = displayName
+    ? `${displayName}'s little space for unsent words`
+    : 'A little space for unsent words';
+  homeIntro.textContent = displayName
+    ? `Leave ${displayName} a thought, a secret, or a message for everyone.`
+    : 'Leave a thought, a secret, or a message for everyone. Read notes shared by the community.';
+}
 
 accountTrigger.addEventListener('click', () => accountDialog.showModal());
 document.getElementById('closeAccount').addEventListener('click', () => accountDialog.close());
@@ -39,6 +66,8 @@ accountMode.addEventListener('click', () => {
     ? 'Already have an account? Log in'
     : 'New here? Create an account';
   accountPassword.autocomplete = isCreatingAccount ? 'new-password' : 'current-password';
+  accountUsernameField.hidden = !isCreatingAccount;
+  accountUsernameInput.required = isCreatingAccount;
   accountStatus.textContent = '';
 });
 
@@ -49,10 +78,19 @@ accountForm.addEventListener('submit', async event => {
 
   const email = accountForm.elements.email.value.trim();
   const password = accountForm.elements.password.value;
+  const username = accountUsernameInput.value.trim();
+  if (isCreatingAccount && !username) {
+    accountStatus.textContent = 'Choose a username for your account.';
+    accountSubmit.disabled = false;
+    return;
+  }
 
   try {
     if (isCreatingAccount) {
-      await createUserWithEmailAndPassword(auth, email, password);
+      const credential = await createUserWithEmailAndPassword(auth, email, password);
+      await updateProfile(credential.user, { displayName: username });
+      accountProfileUsername.value = username;
+      updateHomepageIntro(username);
     } else {
       await signInWithEmailAndPassword(auth, email, password);
     }
@@ -62,11 +100,39 @@ accountForm.addEventListener('submit', async event => {
       'auth/invalid-credential': 'That email and password combination was not recognized.',
       'auth/invalid-email': 'Enter a valid email address.',
       'auth/operation-not-allowed': 'Email and password sign-in is not enabled for this Firebase project.',
+      'auth/network-request-failed': 'Could not connect to Firebase. Check your internet connection and try again.',
       'auth/weak-password': 'Choose a password with at least 6 characters.'
     };
     accountStatus.textContent = messages[error.code] || 'We could not complete that request. Please try again.';
   } finally {
     accountSubmit.disabled = false;
+  }
+});
+
+saveProfileUsernameButton.addEventListener('click', async () => {
+  const user = auth.currentUser;
+  const username = accountProfileUsername.value.trim();
+  accountStatus.textContent = '';
+
+  if (!user || user.isAnonymous) {
+    accountStatus.textContent = 'Sign in to save a username.';
+    return;
+  }
+  if (!username) {
+    accountStatus.textContent = 'Choose a username for your account.';
+    return;
+  }
+
+  saveProfileUsernameButton.disabled = true;
+  try {
+    await updateProfile(user, { displayName: username });
+    updateHomepageIntro(username);
+    accountStatus.textContent = 'Your username has been saved.';
+  } catch (error) {
+    console.error('Unable to save the profile username:', error);
+    accountStatus.textContent = 'Unable to save your username right now. Please try again.';
+  } finally {
+    saveProfileUsernameButton.disabled = false;
   }
 });
 
@@ -80,13 +146,18 @@ document.getElementById('accountSignOut').addEventListener('click', async () => 
   }
 });
 
-onAuthStateChanged(auth, user => {
-  const registeredUser = user && !user.isAnonymous;
-  accountForm.hidden = Boolean(registeredUser);
-  accountSignedIn.hidden = !registeredUser;
-  accountUserEmail.textContent = user?.email || '';
-  accountTrigger.textContent = registeredUser ? 'My account' : 'Account';
-  if (user) accountStatus.textContent = '';
+copyAccountLinkButton.addEventListener('click', async () => {
+  if (!accountShareLink.value) return;
+
+  try {
+    await navigator.clipboard.writeText(accountShareLink.value);
+    accountStatus.textContent = 'Your account message link has been copied.';
+  } catch (error) {
+    console.error('Unable to copy the account link:', error);
+    accountShareLink.focus();
+    accountShareLink.select();
+    accountStatus.textContent = 'Copy is unavailable here. Select and copy the link above.';
+  }
 });
 
 /* =================================
@@ -124,6 +195,14 @@ themeToggle.addEventListener('click', () => {
 
 const searchInput = document.getElementById('search');
 const notesContainer = document.getElementById('notes');
+const wallStatus = document.getElementById('wallStatus');
+const wallLabel = document.getElementById('wallLabel');
+const wallTitle = document.getElementById('wallTitle');
+const messageDestinationNotice = document.getElementById('messageDestinationNotice');
+const messageDestinationLabel = document.getElementById('messageDestinationLabel');
+const dialogTitle = document.getElementById('dialogTitle');
+let unsubscribeFeed = null;
+let feedGeneration = 0;
 
 function formatMessageDate(value) {
   const date = value?.toDate ? value.toDate() : new Date(value);
@@ -190,7 +269,7 @@ function createNoteCard(
   return note;
 }
 
-function createCarouselRow(rowNotes, prepend = false) {
+function createCarouselRow(rowNotes, direction) {
   const row = document.createElement('div');
   const track = document.createElement('div');
   const group = document.createElement('div');
@@ -198,6 +277,7 @@ function createCarouselRow(rowNotes, prepend = false) {
   row.className = 'carousel-row';
   row.tabIndex = 0;
   row.setAttribute('aria-label', 'Freedom wall message row');
+  row.dataset.direction = direction;
   track.className = 'carousel-track';
   group.className = 'carousel-group';
 
@@ -207,11 +287,7 @@ function createCarouselRow(rowNotes, prepend = false) {
 
   track.append(group);
   row.append(track);
-  if (prepend) {
-    notesContainer.prepend(row);
-  } else {
-    notesContainer.append(row);
-  }
+  notesContainer.append(row);
 
   requestAnimationFrame(() => updateCarouselAnimation(row));
 }
@@ -226,39 +302,110 @@ function updateCarouselAnimation(row) {
   track.classList.toggle('is-animated', distance > 12);
 }
 
-onSnapshot(
-  query(collection(db, 'messages'), orderBy('createdAt', 'desc')),
-  snapshot => {
-    notesContainer.replaceChildren();
-    const notes = snapshot.docs
-      .map(document => document.data())
-      .filter(message => typeof message.message === 'string' && message.message.trim())
-      .map(message => createNoteCard(
-        message.message,
-        message.song || '',
-        message.previewUrl || '',
-        message.signoff || '',
-        message.createdAt,
-        message.songTitle || '',
-        message.songArtist || '',
-        message.artworkUrl || '',
-        message.trackUrl || ''
-      ));
+function renderNotes(messages) {
+  notesContainer.replaceChildren();
+  const notes = messages
+    .filter(message => typeof message.message === 'string' && message.message.trim())
+    .map(message => createNoteCard(
+      message.message,
+      message.song || '',
+      message.previewUrl || '',
+      message.signoff || '',
+      message.createdAt,
+      message.songTitle || '',
+      message.songArtist || '',
+      message.artworkUrl || '',
+      message.trackUrl || ''
+    ));
 
-    const rowCount = Math.min(3, notes.length);
-    const rowNotes = Array.from({ length: rowCount }, () => []);
-    notes.forEach((note, index) => {
-      rowNotes[index % rowCount].push(note);
-    });
+  const rowCount = Math.min(3, Math.ceil(notes.length / 4));
+  const rowNotes = Array.from({ length: rowCount }, () => []);
+  notes.forEach((note, index) => {
+    rowNotes[index % rowCount].push(note);
+  });
 
-    rowNotes.forEach(row => {
-      createCarouselRow(row);
-    });
+  rowNotes.forEach((row, index) => {
+    createCarouselRow(row, index % 2 === 0 ? 'left-to-right' : 'right-to-left');
+  });
 
-    applyMessageSearch(searchInput.value);
-  },
-  error => console.error('Unable to load messages from Firestore:', error)
-);
+  wallStatus.hidden = true;
+  applyMessageSearch(searchInput.value);
+}
+
+function subscribeToFeed(targetQuery, errorMessage) {
+  if (unsubscribeFeed) unsubscribeFeed();
+  unsubscribeFeed = null;
+  const generation = ++feedGeneration;
+  notesContainer.replaceChildren();
+  searchInput.value = '';
+  wallStatus.textContent = 'Loading messages...';
+  wallStatus.hidden = false;
+
+  unsubscribeFeed = onSnapshot(
+    targetQuery,
+    snapshot => {
+      if (generation !== feedGeneration) return;
+      renderNotes(snapshot.docs.map(document => document.data()));
+    },
+    error => {
+      if (generation !== feedGeneration) return;
+      console.error(errorMessage, error);
+      notesContainer.replaceChildren();
+      wallStatus.textContent = errorMessage;
+      wallStatus.hidden = false;
+    }
+  );
+}
+
+function subscribeToWall() {
+  subscribeToFeed(
+    query(collection(db, 'messages'), orderBy('createdAt', 'desc')),
+    'Unable to load the public wall. Please try again later.'
+  );
+}
+
+function subscribeToInbox(uid) {
+  subscribeToFeed(
+    query(collection(db, 'users', uid, 'inbox'), orderBy('createdAt', 'desc')),
+    'Unable to load your inbox. Please try again later.'
+  );
+}
+
+onAuthStateChanged(auth, user => {
+  const registeredUser = Boolean(user && !user.isAnonymous);
+  accountForm.hidden = registeredUser;
+  accountSignedIn.hidden = !registeredUser;
+  const isPublicWallView = isAccountLink || isFreedomWallView;
+  wallNavigationLink.hidden = !registeredUser;
+  wallNavigationLink.textContent = isPublicWallView ? 'My wall' : 'Freedom wall';
+  wallNavigationLink.href = isPublicWallView ? 'index.html' : 'index.html?wall=public';
+  accountUserEmail.textContent = user?.email || '';
+  accountProfileUsername.value = user?.displayName || '';
+  updateHomepageIntro(registeredUser && !isAccountLink ? user.displayName || '' : '');
+  accountTrigger.textContent = registeredUser ? 'My account' : 'Account';
+  accountShareLink.value = registeredUser
+    ? `${window.location.origin}${window.location.pathname}?to=${encodeURIComponent(user.uid)}`
+    : '';
+  const inboxUid = registeredUser && !isAccountLink && !isFreedomWallView ? user.uid : recipientUid;
+  const messagesUrl = inboxUid ? `browse.html?to=${encodeURIComponent(inboxUid)}` : 'browse.html';
+  browseLink.href = messagesUrl;
+  readMessagesLink.href = messagesUrl;
+  if (user) accountStatus.textContent = '';
+
+  if (isAccountLink || isFreedomWallView) {
+    wallLabel.textContent = 'PUBLIC WALL';
+    wallTitle.textContent = 'Notes from everyone';
+    subscribeToWall();
+  } else if (registeredUser) {
+    wallLabel.textContent = 'YOUR INBOX';
+    wallTitle.textContent = 'Messages sent to you';
+    subscribeToInbox(user.uid);
+  } else {
+    wallLabel.textContent = 'FREEDOM WALL';
+    wallTitle.textContent = 'Notes from everyone';
+    subscribeToWall();
+  }
+});
 
 function applyMessageSearch(queryText) {
   const searchTerm = queryText.toLowerCase().trim();
@@ -294,6 +441,14 @@ const songLoopNote = document.getElementById('songLoopNote');
 let songSearchTimeout;
 let songSearchController;
 
+if (isAccountLink) {
+  messageDestinationLabel.textContent = 'A NOTE FOR THIS ACCOUNT';
+  dialogTitle.textContent = 'Send a message to this account';
+  messageDestinationNotice.textContent = 'This message will appear in the account inbox and in Read Messages for visitors.';
+  messageDestinationNotice.hidden = false;
+  messageSubmitButton.textContent = 'Send to account';
+}
+
 document.querySelectorAll('a[href="#write"]').forEach(trigger => {
   trigger.addEventListener('click', event => {
     event.preventDefault();
@@ -301,7 +456,7 @@ document.querySelectorAll('a[href="#write"]').forEach(trigger => {
   });
 });
 
-if (window.location.hash === '#write') {
+if (isAccountLink || window.location.hash === '#write') {
   messageDialog.showModal();
 }
 
@@ -390,7 +545,7 @@ songSearch.addEventListener('input', () => {
           selectedSongLink.value = track.trackViewUrl || '';
           selectedSongLabel.textContent = selectedSong.value;
           clearSong.hidden = false;
-          songLoopNote.hidden = !track.previewUrl;
+          songLoopNote.hidden = !selectedSongPreview.value;
           songPicker.hidden = true;
           document.getElementById('openSongPicker').setAttribute('aria-expanded', 'false');
         });
@@ -430,31 +585,48 @@ messageForm.addEventListener('submit', async event => {
   const artworkUrl = formData.get('artworkUrl');
   const trackUrl = formData.get('trackUrl');
   const signoff = formData.get('signoff');
+
   const payload = {
     message: text.trim(),
     createdAt: serverTimestamp()
   };
   if (song) payload.song = song;
+  if (trackUrl) payload.trackUrl = trackUrl;
+  if (songTitle) payload.songTitle = songTitle;
+  if (songArtist) payload.songArtist = songArtist;
+  if (artworkUrl) payload.artworkUrl = artworkUrl;
   if (previewUrl) {
     payload.previewUrl = previewUrl;
-    payload.songTitle = songTitle;
-    payload.songArtist = songArtist;
-    payload.artworkUrl = artworkUrl;
-    payload.trackUrl = trackUrl;
   }
   if (signoff) payload.signoff = signoff;
+  const inboxUid = auth.currentUser && !auth.currentUser.isAnonymous
+    ? auth.currentUser.uid
+    : '';
 
   messageSubmitButton.disabled = true;
   try {
     if (!auth.currentUser) await signInAnonymously(auth);
-    await addDoc(collection(db, 'messages'), payload);
+    const batch = writeBatch(db);
+    if (recipientUid) {
+      batch.set(doc(collection(db, 'users', recipientUid, 'inbox')), payload);
+    } else {
+      const publicMessage = doc(collection(db, 'messages'));
+      batch.set(publicMessage, payload);
+      if (inboxUid) {
+        const inboxMessage = doc(collection(db, 'users', inboxUid, 'inbox'), publicMessage.id);
+        batch.set(inboxMessage, payload);
+      }
+    }
+    await batch.commit();
   } catch (error) {
     console.error('Unable to save message to Firestore:', error);
     const messages = {
       'auth/operation-not-allowed': 'Guest posting is disabled in Firebase. Enable Anonymous sign-in in Firebase Authentication.',
       'auth/admin-restricted-operation': 'Guest posting is restricted. Check your Firebase Authentication settings.',
       'auth/network-request-failed': 'Could not connect to Firebase. Check your internet connection and try again.',
-      'permission-denied': 'Firestore rules rejected this post. Allow signed-in guest users to add messages.',
+      'permission-denied': recipientUid
+        ? 'Firestore rules rejected this message. Allow signed-in visitors to write to the recipient inbox.'
+        : 'Firestore rules rejected this post. Allow signed-in guest users to add public messages and account users to write to their inbox.',
       'unavailable': 'Firestore is temporarily unavailable. Please try again.'
     };
     messageStatus.textContent = messages[error.code]

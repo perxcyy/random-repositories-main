@@ -55,41 +55,59 @@ body::before,
 body::after {
   position: fixed;
   inset: -8%;
-  z-index: -1;
+  z-index: 0;
   content: "";
   pointer-events: none;
 }
 
+body > header,
+body > .hero,
+body > .home-feature-grid,
+body > .wall,
+body > .site-information,
+body > .browse-page,
+body > footer {
+  position: relative;
+  z-index: 1;
+}
+
 body::before {
   background-image:
-    radial-gradient(circle at 8% 14%, var(--sparkle) 0 1px, transparent 2px),
-    radial-gradient(circle at 19% 73%, var(--sparkle) 0 1px, transparent 2px),
-    radial-gradient(circle at 33% 29%, var(--sparkle) 0 1px, transparent 2px),
-    radial-gradient(circle at 48% 84%, var(--sparkle) 0 1px, transparent 2px),
-    radial-gradient(circle at 64% 18%, var(--sparkle) 0 1px, transparent 2px),
-    radial-gradient(circle at 77% 55%, var(--sparkle) 0 1px, transparent 2px),
-    radial-gradient(circle at 91% 31%, var(--sparkle) 0 1px, transparent 2px);
+    radial-gradient(circle at 8% 14%, var(--accent) 0 1.2px, transparent 2.5px),
+    radial-gradient(circle at 19% 73%, var(--accent) 0 1px, transparent 2px),
+    radial-gradient(circle at 33% 29%, var(--accent) 0 1.4px, transparent 2.8px),
+    radial-gradient(circle at 48% 84%, var(--accent) 0 1px, transparent 2px),
+    radial-gradient(circle at 64% 18%, var(--accent) 0 1.3px, transparent 2.6px),
+    radial-gradient(circle at 77% 55%, var(--accent) 0 1px, transparent 2px),
+    radial-gradient(circle at 91% 31%, var(--accent) 0 1.5px, transparent 3px),
+    radial-gradient(circle at 6% 52%, var(--accent) 0 1px, transparent 2px),
+    radial-gradient(circle at 25% 7%, var(--accent) 0 1.2px, transparent 2.5px),
+    radial-gradient(circle at 39% 63%, var(--accent) 0 1px, transparent 2px),
+    radial-gradient(circle at 56% 40%, var(--accent) 0 1.3px, transparent 2.6px),
+    radial-gradient(circle at 72% 91%, var(--accent) 0 1px, transparent 2px),
+    radial-gradient(circle at 88% 11%, var(--accent) 0 1.2px, transparent 2.5px),
+    radial-gradient(circle at 97% 73%, var(--accent) 0 1px, transparent 2px);
   background-repeat: no-repeat;
-  animation: ambient-dust-drift 42s ease-in-out infinite alternate;
+  animation: ambient-dust-drift 28s ease-in-out infinite alternate;
 }
 
 body::after {
   background:
-    radial-gradient(ellipse at 18% 26%, var(--sparkle), transparent 28%),
-    radial-gradient(ellipse at 83% 72%, var(--sparkle), transparent 30%);
+    radial-gradient(ellipse at 18% 26%, var(--accent), transparent 28%),
+    radial-gradient(ellipse at 83% 72%, var(--accent), transparent 30%);
   filter: blur(28px);
-  opacity: .32;
+  opacity: .11;
   animation: ambient-glow-drift 30s ease-in-out infinite alternate;
 }
 
 @keyframes ambient-dust-drift {
   0% {
-    opacity: .45;
-    transform: translate3d(-5px, 6px, 0);
+    opacity: .3;
+    transform: translate3d(-2vw, 1.5vh, 0);
   }
   100% {
-    opacity: .9;
-    transform: translate3d(8px, -8px, 0);
+    opacity: .55;
+    transform: translate3d(2vw, -1.5vh, 0);
   }
 }
 

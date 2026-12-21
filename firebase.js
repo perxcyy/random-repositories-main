@@ -9,6 +9,14 @@ import {
   orderBy,
   onSnapshot
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import {
+  getAuth,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signInAnonymously,
+  signOut,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBUR_OlAKmHBcv3X7Z1evtEQhSKiVWbjqg",
@@ -22,8 +30,15 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
+const auth = getAuth(app);
 
 export {
+  auth,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signInAnonymously,
+  signOut,
+  onAuthStateChanged,
   db,
   collection,
   addDoc,

@@ -32,6 +32,10 @@ body.dark {
   padding: 0;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html {
   scroll-behavior: smooth;
 }
@@ -171,6 +175,83 @@ nav a:hover {
   border-color: var(--accent);
 }
 
+.message-dialog.account-dialog {
+  width: min(92vw, 480px);
+}
+
+.account-description {
+  margin: -8px 0 20px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.account-form {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+.account-form .form-field {
+  gap: 6px;
+}
+
+.account-actions {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.account-submit {
+  padding: 11px 18px;
+  background: var(--text);
+  color: var(--bg);
+  border: 1px solid var(--text);
+  border-radius: 3px;
+  font-size: 12px;
+}
+
+.account-submit:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
+.account-mode,
+.account-signout {
+  font-size: 11px;
+}
+
+.account-mode {
+  color: var(--accent);
+}
+
+.account-mode:hover {
+  text-decoration: underline;
+}
+
+.account-status {
+  margin-top: 12px;
+  min-height: 1em;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.account-signed-in {
+  align-self: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.account-signed-in strong {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.account-signout {
+  margin-top: 12px;
+}
+
 
 /* =================================
    MESSAGE WALL
@@ -298,49 +379,63 @@ nav a:hover {
 .carousel-row {
   --carousel-gap: 17px;
   width: 100%;
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);
-  mask-image: linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.carousel-row::-webkit-scrollbar {
+  height: 5px;
+}
+
+.carousel-row::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 5px;
 }
 
 .carousel-track {
   display: flex;
   width: max-content;
   gap: var(--carousel-gap);
-  animation: carousel-right 36s linear infinite;
+  animation: carousel-idle 7s ease-in-out infinite alternate;
 }
 
-.carousel-row:nth-child(even) .carousel-track {
-  animation-name: carousel-left;
+.carousel-track.is-animated {
+  animation-name: carousel-pan;
+  animation-duration: var(--carousel-duration, 30s);
+  animation-timing-function: linear;
 }
 
-.carousel-row:hover .carousel-track {
+.carousel-row:nth-child(even) .carousel-track.is-animated {
+  animation-direction: alternate-reverse;
+}
+
+.carousel-row:hover .carousel-track,
+.carousel-row:focus-within .carousel-track {
   animation-play-state: paused;
 }
 
 .carousel-group {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
   gap: var(--carousel-gap);
   flex: none;
-  width: max(760px, min(1075px, 86vw));
+  width: max-content;
 }
 
-@keyframes carousel-right {
-  from {
-    transform: translateX(calc(-50% - var(--carousel-gap) / 2));
-  }
+.carousel-group .note {
+  width: clamp(230px, 28vw, 340px);
+  min-width: 0;
+  flex: 0 0 clamp(230px, 28vw, 340px);
+}
+
+@keyframes carousel-idle {
   to {
-    transform: translateX(0);
+    transform: translateX(50px);
   }
 }
 
-@keyframes carousel-left {
-  from {
-    transform: translateX(0);
-  }
+@keyframes carousel-pan {
   to {
-    transform: translateX(calc(-50% - var(--carousel-gap) / 2));
+    transform: translateX(calc(-1 * var(--carousel-distance, 0px)));
   }
 }
 
@@ -666,6 +761,12 @@ nav a:hover {
   border-radius: 3px;
 }
 
+.song-loop-note {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
 .song-picker[hidden] {
   display: none;
 }
@@ -764,6 +865,18 @@ nav a:hover {
   opacity: .8;
 }
 
+.submit-message:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
+.message-status {
+  min-height: 1em;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dialog-panel {
     animation: none;
@@ -825,6 +938,115 @@ nav a:hover {
 }
 
 .reader-time[hidden] {
+  display: none;
+}
+
+.reader-music-player {
+  margin-top: 24px;
+  padding: 20px;
+  color: #fff;
+  background: linear-gradient(135deg, #343638, #5b5b5b);
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 20px;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 16%);
+}
+
+.music-player-main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.music-artwork {
+  width: 92px;
+  height: 92px;
+  flex: 0 0 92px;
+  object-fit: cover;
+  border-radius: 13px;
+  background: rgb(255 255 255 / 10%);
+}
+
+.music-track-info {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 5px;
+}
+
+.music-track-info strong,
+.music-track-info span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.music-track-info strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.music-track-info span {
+  color: rgb(255 255 255 / 78%);
+  font-size: 12px;
+}
+
+.music-track-info a {
+  justify-self: start;
+  margin-top: 4px;
+  padding: 6px 10px;
+  color: #fff;
+  background: rgb(255 255 255 / 15%);
+  border-radius: 20px;
+  font-size: 10px;
+  text-decoration: none;
+}
+
+.music-track-info a:hover {
+  background: rgb(255 255 255 / 24%);
+}
+
+.music-play {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+
+.music-play {
+  width: 46px;
+  height: 46px;
+  flex-basis: 46px;
+  color: #171717;
+  background: #fff;
+  font-size: 16px;
+}
+
+.music-play:hover {
+  transform: scale(1.04);
+}
+
+.music-progress {
+  display: grid;
+  grid-template-columns: 28px 1fr 28px;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
+  color: rgb(255 255 255 / 68%);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.music-progress input {
+  width: 100%;
+  height: 4px;
+  accent-color: #fff;
+  cursor: pointer;
+}
+
+#readerAudio {
   display: none;
 }
 
@@ -944,7 +1166,38 @@ footer span {
     min-height: 230px;
   }
 
+  .carousel-group .note {
+    width: 230px;
+    flex-basis: 230px;
+  }
+
   .message {
     font-size: 20px;
+  }
+
+  .reader-music-player {
+    padding: 14px;
+    border-radius: 15px;
+  }
+
+  .music-artwork {
+    width: 68px;
+    height: 68px;
+    flex-basis: 68px;
+    border-radius: 9px;
+  }
+
+  .music-player-main {
+    gap: 9px;
+  }
+
+  .music-track-info strong {
+    font-size: 14px;
+  }
+
+  .music-play {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
   }
 }

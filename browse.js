@@ -46,6 +46,10 @@ onSnapshot(
       note.setAttribute('role', 'button');
       note.setAttribute('aria-haspopup', 'dialog');
       note.dataset.previewUrl = typeof entry.previewUrl === 'string' ? entry.previewUrl : '';
+      note.dataset.songTitle = typeof entry.songTitle === 'string' ? entry.songTitle : '';
+      note.dataset.songArtist = typeof entry.songArtist === 'string' ? entry.songArtist : '';
+      note.dataset.artworkUrl = typeof entry.artworkUrl === 'string' ? entry.artworkUrl : '';
+      note.dataset.trackUrl = typeof entry.trackUrl === 'string' ? entry.trackUrl : '';
       message.className = 'message';
       message.textContent = entry.message;
       content.append(message);

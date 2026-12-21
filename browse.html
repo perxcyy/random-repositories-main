@@ -42,10 +42,25 @@
   <dialog class="message-reader" id="messageReader" aria-label="Read message">
     <article class="reader-note">
       <p class="reader-message" id="readerMessage"></p>
-      <div class="reader-song" id="readerSong" hidden></div>
+      <section class="reader-music-player" id="readerMusicPlayer" aria-label="Song preview" hidden>
+        <div class="music-player-main">
+          <img class="music-artwork" id="readerArtwork" alt="" hidden>
+          <div class="music-track-info">
+            <strong id="readerTrackTitle"></strong>
+            <span id="readerTrackArtist"></span>
+            <a id="readerTrackLink" target="_blank" rel="noopener noreferrer" hidden>Open in Apple Music ↗</a>
+          </div>
+          <button class="music-play" id="readerPlay" type="button" aria-label="Play song preview">▶</button>
+        </div>
+        <div class="music-progress">
+          <span id="readerCurrentTime">0:00</span>
+          <input id="readerProgress" type="range" min="0" max="30" step="0.1" value="0" aria-label="Song preview position">
+          <span id="readerDuration">0:30</span>
+        </div>
+        <audio id="readerAudio" preload="none"></audio>
+      </section>
       <div class="reader-signoff" id="readerSignoff" hidden></div>
       <time class="reader-time" id="readerTime" hidden></time>
-      <audio id="readerAudio" preload="none"></audio>
     </article>
   </dialog>
 

@@ -1,4 +1,93 @@
-import { db, collection, addDoc, serverTimestamp, query, orderBy, onSnapshot } from "./firebase.js";
+import {
+  auth,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signInAnonymously,
+  signOut,
+  onAuthStateChanged,
+  db,
+  collection,
+  addDoc,
+  serverTimestamp,
+  query,
+  orderBy,
+  onSnapshot
+} from "./firebase.js";
+
+const accountForm = document.getElementById('accountForm');
+const accountDialog = document.getElementById('accountDialog');
+const accountTrigger = document.getElementById('openAccount');
+const messageDialog = document.getElementById('messageDialog');
+const accountSubmit = document.getElementById('accountSubmit');
+const accountMode = document.getElementById('accountMode');
+const accountStatus = document.getElementById('accountStatus');
+const accountSignedIn = document.getElementById('accountSignedIn');
+const accountUserEmail = document.getElementById('accountUserEmail');
+const accountPassword = document.getElementById('accountPassword');
+let isCreatingAccount = true;
+
+accountTrigger.addEventListener('click', () => accountDialog.showModal());
+document.getElementById('closeAccount').addEventListener('click', () => accountDialog.close());
+accountDialog.addEventListener('click', event => {
+  if (event.target === accountDialog) accountDialog.close();
+});
+
+accountMode.addEventListener('click', () => {
+  isCreatingAccount = !isCreatingAccount;
+  accountSubmit.textContent = isCreatingAccount ? 'Create account' : 'Log in';
+  accountMode.textContent = isCreatingAccount
+    ? 'Already have an account? Log in'
+    : 'New here? Create an account';
+  accountPassword.autocomplete = isCreatingAccount ? 'new-password' : 'current-password';
+  accountStatus.textContent = '';
+});
+
+accountForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  accountStatus.textContent = '';
+  accountSubmit.disabled = true;
+
+  const email = accountForm.elements.email.value.trim();
+  const password = accountForm.elements.password.value;
+
+  try {
+    if (isCreatingAccount) {
+      await createUserWithEmailAndPassword(auth, email, password);
+    } else {
+      await signInWithEmailAndPassword(auth, email, password);
+    }
+  } catch (error) {
+    const messages = {
+      'auth/email-already-in-use': 'An account already uses this email. Try logging in.',
+      'auth/invalid-credential': 'That email and password combination was not recognized.',
+      'auth/invalid-email': 'Enter a valid email address.',
+      'auth/operation-not-allowed': 'Email and password sign-in is not enabled for this Firebase project.',
+      'auth/weak-password': 'Choose a password with at least 6 characters.'
+    };
+    accountStatus.textContent = messages[error.code] || 'We could not complete that request. Please try again.';
+  } finally {
+    accountSubmit.disabled = false;
+  }
+});
+
+document.getElementById('accountSignOut').addEventListener('click', async () => {
+  accountStatus.textContent = '';
+  try {
+    await signOut(auth);
+  } catch (error) {
+    console.error('Unable to sign out:', error);
+    accountStatus.textContent = 'Unable to sign out right now. Please try again.';
+  }
+});
+
+onAuthStateChanged(auth, user => {
+  const registeredUser = user && !user.isAnonymous;
+  accountForm.hidden = Boolean(registeredUser);
+  accountSignedIn.hidden = !registeredUser;
+  accountUserEmail.textContent = user?.email || '';
+  accountTrigger.textContent = registeredUser ? 'My account' : 'Account';
+  if (user) accountStatus.textContent = '';
+});
 
 /* =================================
    LIGHT AND DARK MODE
@@ -46,7 +135,17 @@ function formatMessageDate(value) {
   }).format(date);
 }
 
-function createNoteCard(messageText, songText = '', previewUrl = '', signoffText = '', createdAt = '') {
+function createNoteCard(
+  messageText,
+  songText = '',
+  previewUrl = '',
+  signoffText = '',
+  createdAt = '',
+  songTitle = '',
+  songArtist = '',
+  artworkUrl = '',
+  trackUrl = ''
+) {
   const note = document.createElement('article');
   const content = document.createElement('div');
   const message = document.createElement('p');
@@ -56,6 +155,10 @@ function createNoteCard(messageText, songText = '', previewUrl = '', signoffText
   note.setAttribute('role', 'button');
   note.setAttribute('aria-haspopup', 'dialog');
   note.dataset.previewUrl = previewUrl;
+  note.dataset.songTitle = songTitle;
+  note.dataset.songArtist = songArtist;
+  note.dataset.artworkUrl = artworkUrl;
+  note.dataset.trackUrl = trackUrl;
   message.className = 'message';
   message.textContent = messageText;
   content.append(message);
@@ -87,32 +190,40 @@ function createNoteCard(messageText, songText = '', previewUrl = '', signoffText
   return note;
 }
 
-const notesPerRow = 3;
-
 function createCarouselRow(rowNotes, prepend = false) {
   const row = document.createElement('div');
   const track = document.createElement('div');
   const group = document.createElement('div');
-  const duplicateGroup = document.createElement('div');
 
   row.className = 'carousel-row';
+  row.tabIndex = 0;
+  row.setAttribute('aria-label', 'Freedom wall message row');
   track.className = 'carousel-track';
   group.className = 'carousel-group';
-  duplicateGroup.className = 'carousel-group';
-  duplicateGroup.setAttribute('aria-hidden', 'true');
 
   rowNotes.forEach(note => {
     group.append(note);
-    duplicateGroup.append(note.cloneNode(true));
   });
 
-  track.append(group, duplicateGroup);
+  track.append(group);
   row.append(track);
   if (prepend) {
     notesContainer.prepend(row);
   } else {
     notesContainer.append(row);
   }
+
+  requestAnimationFrame(() => updateCarouselAnimation(row));
+}
+
+function updateCarouselAnimation(row) {
+  const track = row.querySelector('.carousel-track');
+  if (!track) return;
+
+  const distance = Math.max(0, track.scrollWidth - row.clientWidth);
+  track.style.setProperty('--carousel-distance', `${distance}px`);
+  track.style.setProperty('--carousel-duration', `${Math.max(18, distance / 24)}s`);
+  track.classList.toggle('is-animated', distance > 12);
 }
 
 onSnapshot(
@@ -127,12 +238,22 @@ onSnapshot(
         message.song || '',
         message.previewUrl || '',
         message.signoff || '',
-        message.createdAt
+        message.createdAt,
+        message.songTitle || '',
+        message.songArtist || '',
+        message.artworkUrl || '',
+        message.trackUrl || ''
       ));
 
-    for (let index = 0; index < notes.length; index += notesPerRow) {
-      createCarouselRow(notes.slice(index, index + notesPerRow));
-    }
+    const rowCount = Math.min(3, notes.length);
+    const rowNotes = Array.from({ length: rowCount }, () => []);
+    notes.forEach((note, index) => {
+      rowNotes[index % rowCount].push(note);
+    });
+
+    rowNotes.forEach(row => {
+      createCarouselRow(row);
+    });
 
     applyMessageSearch(searchInput.value);
   },
@@ -144,21 +265,32 @@ function applyMessageSearch(queryText) {
   notesContainer.querySelectorAll('.note').forEach(note => {
     note.style.display = note.textContent.toLowerCase().includes(searchTerm) ? '' : 'none';
   });
+  notesContainer.querySelectorAll('.carousel-row').forEach(updateCarouselAnimation);
 }
 
 searchInput.addEventListener('input', (event) => {
   applyMessageSearch(event.target.value);
 });
 
-const messageDialog = document.getElementById('messageDialog');
+window.addEventListener('resize', () => {
+  notesContainer.querySelectorAll('.carousel-row').forEach(updateCarouselAnimation);
+});
+
 const messageForm = document.getElementById('messageForm');
+const messageStatus = document.getElementById('messageStatus');
+const messageSubmitButton = messageForm.querySelector('.submit-message');
 const songSearch = document.getElementById('songSearch');
 const songResults = document.getElementById('songResults');
 const selectedSong = document.getElementById('selectedSong');
 const selectedSongPreview = document.getElementById('selectedSongPreview');
+const selectedSongTitle = document.getElementById('selectedSongTitle');
+const selectedSongArtist = document.getElementById('selectedSongArtist');
+const selectedSongArtwork = document.getElementById('selectedSongArtwork');
+const selectedSongLink = document.getElementById('selectedSongLink');
 const selectedSongLabel = document.getElementById('selectedSongLabel');
 const songPicker = document.getElementById('songPicker');
 const clearSong = document.getElementById('clearSong');
+const songLoopNote = document.getElementById('songLoopNote');
 let songSearchTimeout;
 let songSearchController;
 
@@ -252,8 +384,13 @@ songSearch.addEventListener('input', () => {
         result.addEventListener('click', () => {
           selectedSong.value = `${track.trackName} - ${track.artistName}`;
           selectedSongPreview.value = track.previewUrl || '';
+          selectedSongTitle.value = track.trackName || '';
+          selectedSongArtist.value = track.artistName || '';
+          selectedSongArtwork.value = track.artworkUrl100 || track.artworkUrl60 || '';
+          selectedSongLink.value = track.trackViewUrl || '';
           selectedSongLabel.textContent = selectedSong.value;
           clearSong.hidden = false;
+          songLoopNote.hidden = !track.previewUrl;
           songPicker.hidden = true;
           document.getElementById('openSongPicker').setAttribute('aria-expanded', 'false');
         });
@@ -271,44 +408,71 @@ songSearch.addEventListener('input', () => {
 clearSong.addEventListener('click', () => {
   selectedSong.value = '';
   selectedSongPreview.value = '';
+  selectedSongTitle.value = '';
+  selectedSongArtist.value = '';
+  selectedSongArtwork.value = '';
+  selectedSongLink.value = '';
+  songLoopNote.hidden = true;
   selectedSongLabel.textContent = 'No song selected';
   clearSong.hidden = true;
 });
 
 messageForm.addEventListener('submit', async event => {
   event.preventDefault();
+  messageStatus.textContent = '';
 
   const formData = new FormData(messageForm);
   const text = formData.get('message');
   const song = formData.get('song');
   const previewUrl = formData.get('previewUrl');
+  const songTitle = formData.get('songTitle');
+  const songArtist = formData.get('songArtist');
+  const artworkUrl = formData.get('artworkUrl');
+  const trackUrl = formData.get('trackUrl');
   const signoff = formData.get('signoff');
   const payload = {
     message: text.trim(),
     createdAt: serverTimestamp()
   };
-
   if (song) payload.song = song;
-  if (previewUrl) payload.previewUrl = previewUrl;
+  if (previewUrl) {
+    payload.previewUrl = previewUrl;
+    payload.songTitle = songTitle;
+    payload.songArtist = songArtist;
+    payload.artworkUrl = artworkUrl;
+    payload.trackUrl = trackUrl;
+  }
   if (signoff) payload.signoff = signoff;
 
+  messageSubmitButton.disabled = true;
   try {
+    if (!auth.currentUser) await signInAnonymously(auth);
     await addDoc(collection(db, 'messages'), payload);
   } catch (error) {
     console.error('Unable to save message to Firestore:', error);
-    window.alert('Your message could not be sent. Please try again.');
+    const messages = {
+      'auth/operation-not-allowed': 'Guest posting is disabled in Firebase. Enable Anonymous sign-in in Firebase Authentication.',
+      'auth/network-request-failed': 'Could not connect to Firebase. Check your internet connection and try again.',
+      'permission-denied': 'Firestore rules rejected this post. Allow signed-in guest users to add messages.',
+      'unavailable': 'Firestore is temporarily unavailable. Please try again.'
+    };
+    messageStatus.textContent = messages[error.code]
+      || `Your message could not be sent (${error.code || 'unknown error'}). Please try again.`;
     return;
+  } finally {
+    messageSubmitButton.disabled = false;
   }
 
   searchInput.value = '';
 
   messageForm.reset();
   selectedSongLabel.textContent = 'No song selected';
+  songLoopNote.hidden = true;
   clearSong.hidden = true;
   songPicker.hidden = true;
   songSearch.value = '';
   songResults.textContent = 'Search for a song or artist.';
   document.getElementById('openSongPicker').setAttribute('aria-expanded', 'false');
   messageDialog.close();
-  notesContainer.firstElementChild.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  notesContainer.firstElementChild?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 });

@@ -26,6 +26,7 @@
     <nav>
       <a href="browse.html">Browse</a>
       <a href="#write">Write</a>
+      <button class="account-trigger" id="openAccount" type="button">Account</button>
       <button class="about-trigger" id="openAbout" type="button">About me</button>
 
       <button
@@ -43,7 +44,7 @@
   <section class="hero">
 
     <div class="eyebrow">
-      Percy's little space for unsent words
+      A little space for unsent words
     </div>
 
     <h1>
@@ -52,8 +53,8 @@
     </h1>
 
     <p>
-      Say what you never got to say to me.
-      Leave a thought, a secret, or a message
+      Leave a thought, a secret, or a message for everyone.
+      Read notes shared by the community.
     </p>
 
     <div class="actions">
@@ -68,7 +69,6 @@
 
   </section>
 
-
   <!-- MESSAGE WALL -->
   <section class="wall" id="wall">
 
@@ -76,7 +76,7 @@
 
       <div>
         <div class="section-label">FREEDOM WALL</div>
-        <h2>Notes from the wall</h2>
+        <h2>Notes from everyone</h2>
       </div>
 
       <input
@@ -109,6 +109,38 @@
     <span>Made with a little feeling ♡</span>
   </footer>
 
+  <dialog class="message-dialog account-dialog" id="accountDialog" aria-labelledby="accountTitle">
+    <div class="dialog-panel">
+      <div class="dialog-header">
+        <div>
+          <div class="section-label">YOUR UNSENT SPACE</div>
+          <h2 id="accountTitle">Your account</h2>
+        </div>
+        <button class="dialog-close" id="closeAccount" type="button" aria-label="Close account">×</button>
+      </div>
+      <p class="account-description">An account is optional. You can post on the wall without signing in.</p>
+      <form class="account-form" id="accountForm">
+        <label class="form-field" for="accountEmail">
+          Email
+          <input id="accountEmail" name="email" type="email" autocomplete="email" required>
+        </label>
+        <label class="form-field" for="accountPassword">
+          Password
+          <input id="accountPassword" name="password" type="password" autocomplete="new-password" minlength="6" required>
+        </label>
+        <div class="account-actions">
+          <button class="primary account-submit" id="accountSubmit" type="submit">Create account</button>
+          <button class="account-mode" id="accountMode" type="button">Already have an account? Log in</button>
+        </div>
+      </form>
+      <p class="account-status" id="accountStatus" role="status" aria-live="polite"></p>
+      <div class="account-signed-in" id="accountSignedIn" hidden>
+        <p>Signed in as <strong id="accountUserEmail"></strong></p>
+        <button class="secondary account-signout" id="accountSignOut" type="button">Sign out</button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog class="message-dialog" id="messageDialog" aria-labelledby="dialogTitle">
     <div class="dialog-panel">
       <div class="dialog-header">
@@ -130,6 +162,10 @@
           <div class="song-picker-label">Song <span>optional</span></div>
           <input id="selectedSong" name="song" type="hidden">
           <input id="selectedSongPreview" name="previewUrl" type="hidden">
+          <input id="selectedSongTitle" name="songTitle" type="hidden">
+          <input id="selectedSongArtist" name="songArtist" type="hidden">
+          <input id="selectedSongArtwork" name="artworkUrl" type="hidden">
+          <input id="selectedSongLink" name="trackUrl" type="hidden">
           <div class="selected-song-row">
             <div class="selected-song" id="selectedSongLabel">No song selected</div>
             <button class="clear-song" id="clearSong" type="button" aria-label="Remove selected song" hidden>×</button>
@@ -142,6 +178,7 @@
             <input id="songSearch" type="search" placeholder="Search by song or artist..." autocomplete="off">
             <div class="song-results" id="songResults" aria-live="polite"></div>
           </div>
+          <p class="song-loop-note" id="songLoopNote" hidden>The short preview loops automatically. Open the full track in Apple Music.</p>
         </div>
 
         <label class="form-field" for="signoffInput">
@@ -150,6 +187,7 @@
         </label>
 
         <button class="primary submit-message" type="submit">Add to the wall</button>
+        <p class="message-status" id="messageStatus" role="status" aria-live="polite"></p>
       </form>
     </div>
   </dialog>
@@ -157,10 +195,25 @@
   <dialog class="message-reader" id="messageReader" aria-label="Read message">
     <article class="reader-note">
       <p class="reader-message" id="readerMessage"></p>
-      <div class="reader-song" id="readerSong" hidden></div>
+      <section class="reader-music-player" id="readerMusicPlayer" aria-label="Song preview" hidden>
+        <div class="music-player-main">
+          <img class="music-artwork" id="readerArtwork" alt="" hidden>
+          <div class="music-track-info">
+            <strong id="readerTrackTitle"></strong>
+            <span id="readerTrackArtist"></span>
+            <a id="readerTrackLink" target="_blank" rel="noopener noreferrer" hidden>Open in Apple Music ↗</a>
+          </div>
+          <button class="music-play" id="readerPlay" type="button" aria-label="Play song preview">▶</button>
+        </div>
+        <div class="music-progress">
+          <span id="readerCurrentTime">0:00</span>
+          <input id="readerProgress" type="range" min="0" max="30" step="0.1" value="0" aria-label="Song preview position">
+          <span id="readerDuration">0:30</span>
+        </div>
+        <audio id="readerAudio" preload="none"></audio>
+      </section>
       <div class="reader-signoff" id="readerSignoff" hidden></div>
       <time class="reader-time" id="readerTime" hidden></time>
-      <audio id="readerAudio" preload="none"></audio>
     </article>
   </dialog>
 

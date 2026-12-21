@@ -388,11 +388,18 @@ onAuthStateChanged(auth, user => {
   accountForm.hidden = registeredUser;
   accountSignedIn.hidden = !registeredUser;
   const isOwnProfile = Boolean(registeredUser && isProfileView && user.uid === profileUid);
+  const isPublicWallView = !isProfileView && params.get('wall') === 'public';
+
+  if (registeredUser && !isProfileView && !isPublicWallView) {
+    window.location.replace(getAccountPageUrl(user.uid, user.displayName || ''));
+    return;
+  }
+
   const displayedProfileName = isOwnProfile ? user.displayName || profileName : profileName;
   wallNavigationLink.hidden = !registeredUser;
   wallNavigationLink.textContent = isOwnProfile ? 'Freedom wall' : 'My wall';
   wallNavigationLink.href = isOwnProfile
-    ? 'index.html'
+    ? 'index.html?wall=public'
     : registeredUser
       ? getAccountPageUrl(user.uid, user.displayName || '')
       : 'index.html';

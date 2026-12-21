@@ -9,8 +9,8 @@ An anonymous message wall for notes, music, and words that are easier to leave h
 - Account holders have a personal wall. Their share link opens that wall for both the owner and visitors.
 - Messages sent through an account link appear on that account wall and its Read Messages page.
 - Notes can include an optional 30-second music preview. The preview loops while a note is open.
-- The homepage highlights the song most often attached to public wall posts in the last seven days.
-- It also shows the most-used sign-off among public posts from the last seven days. Sign-offs are user-entered and do not verify a sender's identity.
+- Weekly song and sign-off highlights use the wall being viewed: public Freedom Wall posts on the main homepage, or that account's inbox on its account homepage. Both cover the last seven days.
+- Sign-off names are user-entered and do not verify a sender's identity.
 - Open any note to read its full message and view its song details.
 
 ## Finding messages

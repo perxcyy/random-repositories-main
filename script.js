@@ -212,6 +212,8 @@ const wallStatus = document.getElementById('wallStatus');
 const wallLabel = document.getElementById('wallLabel');
 const wallTitle = document.getElementById('wallTitle');
 const faqSection = document.getElementById('faqSection');
+const weeklyHighlightsScope = document.getElementById('weeklyHighlightsScope');
+const weeklyHighlightsDescription = document.getElementById('weeklyHighlightsDescription');
 const weeklySongCard = document.getElementById('weeklySongCard');
 const weeklySongStatus = document.getElementById('weeklySongStatus');
 const weeklySongArtwork = document.getElementById('weeklySongArtwork');
@@ -408,9 +410,16 @@ function subscribeToWeeklyActivity() {
   weeklySongStatus.textContent = "Loading this week's song activity...";
   weeklySenderStatus.textContent = "Loading sign-off activity...";
   useWeeklySongButton.disabled = true;
+  weeklyHighlightsScope.textContent = isProfileView ? 'FROM THIS WALL' : 'FROM THE FREEDOM WALL';
+  weeklyHighlightsDescription.textContent = isProfileView
+    ? 'See the most-used song and sign-off on messages sent to this account in the past seven days.'
+    : 'See the most-used song and sign-off on public notes from the past seven days.';
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const messageCollection = isProfileView
+    ? collection(db, 'users', profileUid, 'inbox')
+    : collection(db, 'messages');
   const weeklyMessages = query(
-    collection(db, 'messages'),
+    messageCollection,
     where('createdAt', '>=', weekAgo),
     orderBy('createdAt', 'desc')
   );
@@ -460,12 +469,16 @@ function subscribeToWeeklyActivity() {
 
       if (!weeklySong) {
         weeklySongCard.hidden = true;
-        weeklySongStatus.textContent = "No songs have been added to public notes in the last seven days. Pick one to start this week's list.";
+        weeklySongStatus.textContent = isProfileView
+          ? 'No songs have been added to messages on this wall in the last seven days.'
+          : "No songs have been added to public notes in the last seven days. Pick one to start this week's list.";
         weeklySongStatus.hidden = false;
       } else {
         weeklySongTitle.textContent = weeklySong.trackName;
         weeklySongArtist.textContent = weeklySong.artistName;
-        weeklySongCount.textContent = `${weeklySong.count} public note${weeklySong.count === 1 ? '' : 's'} this week`;
+        weeklySongCount.textContent = isProfileView
+          ? `${weeklySong.count} note${weeklySong.count === 1 ? '' : 's'} on this wall this week`
+          : `${weeklySong.count} public note${weeklySong.count === 1 ? '' : 's'} this week`;
         weeklySongArtwork.hidden = !weeklySong.artworkUrl100;
         if (weeklySong.artworkUrl100) weeklySongArtwork.src = weeklySong.artworkUrl100;
         weeklySongLink.hidden = !weeklySong.trackViewUrl;
@@ -481,20 +494,24 @@ function subscribeToWeeklyActivity() {
 
       if (!topSender) {
         weeklySenderCard.hidden = true;
-        weeklySenderStatus.textContent = 'No public notes were signed by name in the last seven days.';
+        weeklySenderStatus.textContent = isProfileView
+          ? 'No messages on this wall were signed by name in the last seven days.'
+          : 'No public notes were signed by name in the last seven days.';
         weeklySenderStatus.hidden = false;
       } else {
         weeklySenderName.textContent = topSender.name;
-        weeklySenderCount.textContent = `${topSender.count} public note${topSender.count === 1 ? '' : 's'} this week`;
+        weeklySenderCount.textContent = isProfileView
+          ? `${topSender.count} note${topSender.count === 1 ? '' : 's'} on this wall this week`
+          : `${topSender.count} public note${topSender.count === 1 ? '' : 's'} this week`;
         weeklySenderCard.hidden = false;
         weeklySenderStatus.hidden = true;
       }
     },
     error => {
-      console.error("Unable to load this week's public wall activity:", error);
+      console.error("Unable to load this week's wall activity:", error);
       weeklySongCard.hidden = true;
       weeklySenderCard.hidden = true;
-      weeklySongStatus.textContent = "This week's public wall activity is unavailable right now.";
+      weeklySongStatus.textContent = "This wall's weekly activity is unavailable right now.";
       weeklySongStatus.hidden = false;
       weeklySenderStatus.hidden = true;
     }

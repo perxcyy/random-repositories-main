@@ -10,7 +10,8 @@
   --muted: #88857e;
   --border: #e9e6df;
   --accent: #a18c76;
-  --sparkle: rgba(161, 140, 118, .2);
+  --sparkle: rgba(161, 140, 118, .3);
+  --ambient-glow-opacity: .14;
 }
 
 body.dark {
@@ -21,6 +22,7 @@ body.dark {
   --border: #383838;
   --accent: #c5aa8c;
   --sparkle: rgba(255, 255, 255, .18);
+  --ambient-glow-opacity: .11;
 }
 
 
@@ -71,6 +73,10 @@ body > footer {
   z-index: 1;
 }
 
+body > header {
+  z-index: 10;
+}
+
 body::before {
   background-image:
     radial-gradient(circle at 8% 14%, var(--accent) 0 1.2px, transparent 2.5px),
@@ -96,7 +102,7 @@ body::after {
     radial-gradient(ellipse at 18% 26%, var(--accent), transparent 28%),
     radial-gradient(ellipse at 83% 72%, var(--accent), transparent 30%);
   filter: blur(28px);
-  opacity: .11;
+  opacity: var(--ambient-glow-opacity);
   animation: ambient-glow-drift 30s ease-in-out infinite alternate;
 }
 
@@ -1180,11 +1186,13 @@ nav a:hover {
   gap: 10px;
   max-height: 240px;
   overflow: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
-.reader-engagement .social-reply-list {
-  max-height: none;
-  overflow: visible;
+.social-reply-list::-webkit-scrollbar,
+.reply-song-results::-webkit-scrollbar {
+  display: none;
 }
 
 .social-reply {
@@ -1655,12 +1663,50 @@ nav a:hover {
   text-decoration: underline;
 }
 
+.social-song-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.reply-song-play {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--accent);
+  font-size: 10px;
+}
+
+.reply-song-play:disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}
+
 .song-picker {
   display: grid;
   gap: 8px;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: 3px;
+}
+
+.reply-write-trigger {
+  justify-self: start;
+  padding: 6px 0;
+  color: var(--accent);
+  font-size: 11px;
+}
+
+.reply-fields {
+  display: grid;
+  gap: 8px;
+}
+
+.reply-song-results {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .song-loop-note {
@@ -1694,6 +1740,9 @@ nav a:hover {
   overflow-y: auto;
   color: var(--muted);
   font-size: 12px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
 }
 
 .song-result {
@@ -2010,6 +2059,10 @@ footer span {
 ================================= */
 
 @media (max-width: 750px) {
+
+  .carousel-track {
+    animation: none;
+  }
 
   header {
     padding: 0 5%;

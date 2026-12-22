@@ -7,7 +7,8 @@ An anonymous message wall for notes, music, and words that are easier to leave h
 
 - The public Freedom Wall accepts messages without requiring an account.
 - The public Feed accepts trends with optional songs, username display, and text/music reply settings. Posts are public by default; account holders can choose an owner-only post.
-- Public notes and trends support likes and replies. Trend replies can be limited to text, music, or both.
+- Public notes and trends support likes and replies. Trend replies can be limited to text, music, or both; song replies include a playable preview when the track provides one.
+- Reply sections display without usernames to keep commenters anonymous.
 - Account holders have a personal wall. Their share link opens that wall for both the owner and visitors.
 - Messages sent through an account link appear on that account wall and its Read Messages page.
 - Notes and trends can include an optional 30-second music preview. The preview loops while a post is open; the Spotify icon opens Spotify search for the track.

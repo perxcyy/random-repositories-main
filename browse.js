@@ -1,5 +1,5 @@
 import { db, collection, query, where, orderBy, onSnapshot } from './firebase.js?v=20261221-landing';
-import { attachEngagement, createTrendCard } from './social.js?v=20261221-reader-preview';
+import { attachEngagement, createTrendCard } from './social.js?v=20261222-message-interactions';
 
 const browseThemeToggle = document.getElementById('themeToggle');
 const browseSearch = document.getElementById('browseSearch');
@@ -77,7 +77,7 @@ function renderMessages(messages) {
 
   entries.forEach(entry => {
     if (entry.kind === 'trend') {
-      allMessages.append(createTrendCard(entry.id, entry));
+      allMessages.append(createTrendCard(entry.id, entry, false, { showCounts: true }));
       return;
     }
     const note = document.createElement('article');
@@ -123,7 +123,7 @@ function renderMessages(messages) {
       note.append(timestamp);
     }
 
-    attachEngagement(note, entry.ref, entry);
+    attachEngagement(note, entry.ref, entry, { showCounts: true });
     allMessages.append(note);
   });
 

@@ -20,16 +20,56 @@ function spotifySearchUrl(title, artist) {
 
 function appendSong(parent, song) {
   if (!song?.title) return;
+  const songRow = document.createElement('div');
   const link = document.createElement('a');
+  songRow.className = 'social-song-row';
   link.className = 'social-song';
   link.href = spotifySearchUrl(song.title, song.artist || '');
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
   link.textContent = `♫ ${song.title}${song.artist ? ` — ${song.artist}` : ''}`;
-  parent.append(link);
+  const playButton = document.createElement('button');
+  const audio = song.previewUrl ? document.createElement('audio') : null;
+  playButton.className = 'reply-song-play';
+  playButton.type = 'button';
+  playButton.textContent = '▶';
+  playButton.disabled = !audio;
+  playButton.setAttribute('aria-label', audio ? `Play ${song.title}` : `No preview available for ${song.title}`);
+  if (audio) {
+    audio.preload = 'none';
+    audio.src = song.previewUrl;
+    audio.addEventListener('play', () => {
+      playButton.textContent = 'Ⅱ';
+      playButton.setAttribute('aria-label', `Pause ${song.title}`);
+    });
+    audio.addEventListener('pause', () => {
+      playButton.textContent = '▶';
+      playButton.setAttribute('aria-label', `Play ${song.title}`);
+    });
+    audio.addEventListener('ended', () => {
+      audio.currentTime = 0;
+    });
+    playButton.addEventListener('click', async event => {
+      event.stopPropagation();
+      if (audio.paused) {
+        try {
+          await audio.play();
+        } catch (error) {
+          console.error('Unable to play reply song:', error);
+          playButton.setAttribute('aria-label', `Unable to play ${song.title}`);
+        }
+      } else {
+        audio.pause();
+      }
+    });
+  }
+  songRow.append(playButton);
+  if (audio) songRow.append(audio);
+  songRow.append(link);
+  parent.append(songRow);
 }
 
-export function createTrendCard(id, trend, owner = false) {
+export function createTrendCard(id, trend, owner = false, engagementOptions = {}) {
   const card = document.createElement('article');
   const content = document.createElement('div');
   const message = document.createElement('p');
@@ -65,11 +105,12 @@ export function createTrendCard(id, trend, owner = false) {
     ? trend.visibility === 'private' ? 'Your trends · Only you can see this' : 'Your trends'
     : 'Trend';
   card.append(meta);
-  attachEngagement(card, doc(db, 'trends', id), trend);
+  attachEngagement(card, doc(db, 'trends', id), trend, engagementOptions);
   return card;
 }
 
-export function attachEngagement(card, postRef, post) {
+export function attachEngagement(card, postRef, post, options = {}) {
+  const { showCounts = false, autoOpenReplies = false } = options;
   card.classList.add('has-engagement');
   card.dataset.postPath = postRef.path;
   card.dataset.allowTextComments = String(post.allowTextComments !== false);
@@ -87,14 +128,14 @@ export function attachEngagement(card, postRef, post) {
   likeButton.setAttribute('aria-label', 'Like');
   replyButton.className = 'social-action';
   replyButton.type = 'button';
-  replyButton.textContent = '↩';
-  replyButton.setAttribute('aria-label', 'Reply to this post');
-  replyButton.setAttribute('aria-expanded', 'false');
+  replyButton.textContent = `↩${showCounts || autoOpenReplies ? ' 0' : ''}`;
+  replyButton.setAttribute('aria-label', showCounts || autoOpenReplies ? '0 replies' : 'Reply to this post');
+  replyButton.setAttribute('aria-expanded', String(autoOpenReplies));
   status.className = 'social-status';
   status.setAttribute('role', 'status');
   status.hidden = true;
   replies.className = 'social-replies';
-  replies.hidden = true;
+  replies.hidden = !autoOpenReplies;
 
   actions.append(likeButton, replyButton);
   card.append(actions, replies, status);
@@ -107,15 +148,19 @@ export function attachEngagement(card, postRef, post) {
   let cleanedUp = false;
 
   function updateLikeButton() {
-    likeButton.textContent = `${liked ? '♥' : '♡'}${likeCount ? ` ${likeCount}` : ''}`;
+    const showLikeCount = showCounts || autoOpenReplies || likeCount > 0;
+    likeButton.textContent = `${liked ? '♥' : '♡'}${showLikeCount ? ` ${likeCount}` : ''}`;
     likeButton.setAttribute('aria-pressed', String(liked));
-    likeButton.setAttribute('aria-label', `${liked ? 'Unlike' : 'Like'}${likeCount ? `, ${likeCount} likes` : ''}`);
+    likeButton.setAttribute('aria-label', `${liked ? 'Unlike' : 'Like'}${showLikeCount ? `, ${likeCount} likes` : ''}`);
     likeButton.classList.toggle('is-liked', liked);
   }
 
+  updateLikeButton();
+
   function updateReplyButton(count = 0) {
-    replyButton.textContent = `↩${count ? ` ${count}` : ''}`;
-    replyButton.setAttribute('aria-label', count ? `${count} replies` : 'Reply to this post');
+    const showReplyCount = showCounts || autoOpenReplies || count > 0;
+    replyButton.textContent = `↩${showReplyCount ? ` ${count}` : ''}`;
+    replyButton.setAttribute('aria-label', showReplyCount ? `${count} replies` : 'Reply to this post');
   }
 
   const unsubscribeLikes = onSnapshot(likesRef, snapshot => {
@@ -154,24 +199,29 @@ export function attachEngagement(card, postRef, post) {
     }
   });
 
+  function loadReplies() {
+    if (unsubscribeReplies) return;
+    unsubscribeReplies = onSnapshot(
+      query(collection(postRef, 'comments'), orderBy('createdAt', 'asc')),
+      snapshot => {
+        updateReplyButton(snapshot.size);
+        if (!replies.hidden) renderReplies(snapshot.docs, replies, postRef, post, status);
+      },
+      error => {
+        console.error('Unable to load post replies:', error);
+        status.textContent = 'Replies are unavailable right now.';
+        status.hidden = false;
+      }
+    );
+  }
+
   replyButton.addEventListener('click', () => {
     replies.hidden = !replies.hidden;
     replyButton.setAttribute('aria-expanded', String(!replies.hidden));
-    if (!replies.hidden && !unsubscribeReplies) {
-      unsubscribeReplies = onSnapshot(
-        query(collection(postRef, 'comments'), orderBy('createdAt', 'asc')),
-        snapshot => {
-          updateReplyButton(snapshot.size);
-          renderReplies(snapshot.docs, replies, postRef, post, status);
-        },
-        error => {
-          console.error('Unable to load post replies:', error);
-          status.textContent = 'Replies are unavailable right now.';
-          status.hidden = false;
-        }
-      );
-    }
+    if (!replies.hidden) loadReplies();
   });
+
+  if (showCounts || autoOpenReplies) loadReplies();
 
   function cleanup() {
     if (cleanedUp) return;
@@ -194,15 +244,16 @@ function renderReplies(documents, container, postRef, post, status) {
     const reply = snapshot.data();
     const item = document.createElement('article');
     const text = document.createElement('p');
-    const name = document.createElement('strong');
     item.className = 'social-reply';
-    name.textContent = 'Anonymous';
-    item.append(name);
     if (reply.message) {
       text.textContent = reply.message;
       item.append(text);
     }
-    appendSong(item, { title: reply.songTitle, artist: reply.songArtist });
+    appendSong(item, {
+      title: reply.songTitle,
+      artist: reply.songArtist,
+      previewUrl: reply.previewUrl
+    });
     item.append(createReplyVotes(snapshot.ref, status));
     replies.append(item);
   });
@@ -292,20 +343,29 @@ function createReplyForm(postRef, post, status) {
   const form = document.createElement('form');
   const textEnabled = post.allowTextComments !== false;
   const musicEnabled = post.allowMusicComments === true;
+  const writeButton = document.createElement('button');
+  const fields = document.createElement('div');
   const searchResults = document.createElement('div');
+  let selectedSongLabel = null;
   let selectedTrack = null;
   form.className = 'reply-form';
+  writeButton.className = 'reply-write-trigger';
+  writeButton.type = 'button';
+  writeButton.textContent = 'Write a reply';
+  fields.className = 'reply-fields';
+  fields.hidden = true;
   if (textEnabled) {
     const text = document.createElement('textarea');
     text.name = 'message';
     text.maxLength = 1000;
     text.placeholder = 'Write a reply...';
     text.setAttribute('aria-label', 'Write a reply');
-    form.append(text);
+    fields.append(text);
   }
   if (musicEnabled) {
     const search = document.createElement('input');
     const selected = document.createElement('p');
+    selectedSongLabel = selected;
     search.type = 'search';
     search.placeholder = 'Search for a song...';
     search.setAttribute('aria-label', 'Search for a song');
@@ -349,13 +409,25 @@ function createReplyForm(postRef, post, status) {
         }
       }, 300);
     });
-    form.append(search, selected, searchResults);
+    fields.append(search, selected, searchResults);
   }
   const submit = document.createElement('button');
   submit.className = 'primary';
   submit.type = 'submit';
   submit.textContent = 'Send reply';
-  form.append(submit);
+  submit.hidden = true;
+  writeButton.addEventListener('click', () => {
+    fields.hidden = !fields.hidden;
+    submit.hidden = fields.hidden;
+    writeButton.textContent = fields.hidden ? 'Write a reply' : 'Cancel reply';
+    if (fields.hidden) {
+      form.reset();
+      selectedTrack = null;
+      if (selectedSongLabel) selectedSongLabel.textContent = 'No song selected';
+      searchResults.replaceChildren();
+    }
+  });
+  form.append(writeButton, fields, submit);
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const message = textEnabled ? form.elements.message.value.trim() : '';
@@ -368,15 +440,19 @@ function createReplyForm(postRef, post, status) {
     status.hidden = true;
     try {
       if (!auth.currentUser) await signInAnonymously(auth);
-      const reply = { createdAt: serverTimestamp(), authorName: 'Anonymous' };
+      const reply = { createdAt: serverTimestamp() };
       if (message) reply.message = message;
       if (selectedTrack) {
         reply.songTitle = selectedTrack.trackName || '';
         reply.songArtist = selectedTrack.artistName || '';
         reply.trackUrl = selectedTrack.trackViewUrl || '';
+        reply.previewUrl = selectedTrack.previewUrl || '';
       }
       await addDoc(collection(postRef, 'comments'), reply);
       form.reset();
+      fields.hidden = true;
+      submit.hidden = true;
+      writeButton.textContent = 'Write a reply';
       selectedTrack = null;
       const selected = form.querySelector('.reply-song-selected');
       if (selected) selected.textContent = 'No song selected';

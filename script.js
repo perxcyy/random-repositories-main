@@ -17,7 +17,7 @@ import {
   orderBy,
   onSnapshot
 } from "./firebase.js?v=20261221-landing";
-import { attachEngagement, createTrendCard } from './social.js?v=20261221-reader-preview';
+import { attachEngagement, createTrendCard } from './social.js?v=20261222-message-interactions';
 
 const accountForm = document.getElementById('accountForm');
 const accountDialog = document.getElementById('accountDialog');

@@ -61,17 +61,18 @@ service cloud.firestore {
     function validComment(allowText, allowMusic) {
       let data = request.resource.data;
       return signedIn() &&
-        data.keys().hasAll(['authorName', 'createdAt']) &&
+        data.keys().hasAll(['createdAt']) &&
         data.keys().hasOnly([
           'authorName',
           'createdAt',
           'message',
           'songTitle',
           'songArtist',
-          'trackUrl'
+          'trackUrl',
+          'previewUrl'
         ]) &&
-        data.authorName is string &&
-        data.authorName.size() <= 32 &&
+        (!('authorName' in data) ||
+          (data.authorName is string && data.authorName.size() <= 32)) &&
         data.createdAt == request.time &&
         (('message' in data &&
             allowText &&
@@ -90,7 +91,9 @@ service cloud.firestore {
         (!('songArtist' in data) ||
           (data.songArtist is string && data.songArtist.size() <= 200)) &&
         (!('trackUrl' in data) ||
-          (data.trackUrl is string && data.trackUrl.size() <= 2000));
+          (data.trackUrl is string && data.trackUrl.size() <= 2000)) &&
+        (!('previewUrl' in data) ||
+          (data.previewUrl is string && data.previewUrl.size() <= 2000));
     }
 
     function validTrend() {

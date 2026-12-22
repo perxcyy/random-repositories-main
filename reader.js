@@ -1,5 +1,5 @@
 import { db, doc } from './firebase.js?v=20261221-landing';
-import { attachEngagement } from './social.js?v=20261221-reader-preview';
+import { attachEngagement } from './social.js?v=20261222-message-interactions';
 
 const messageReader = document.getElementById('messageReader');
 const readerMessage = document.getElementById('readerMessage');
@@ -53,10 +53,15 @@ function openMessageReader(note) {
   readerEngagementCleanup = null;
   readerEngagement.replaceChildren();
   if (note.dataset.postPath) {
-    readerEngagementCleanup = attachEngagement(readerEngagement, doc(db, note.dataset.postPath), {
-      allowTextComments: note.dataset.allowTextComments !== 'false',
-      allowMusicComments: note.dataset.allowMusicComments === 'true'
-    });
+    readerEngagementCleanup = attachEngagement(
+      readerEngagement,
+      doc(db, note.dataset.postPath),
+      {
+        allowTextComments: note.dataset.allowTextComments !== 'false',
+        allowMusicComments: note.dataset.allowMusicComments === 'true'
+      },
+      { showCounts: true, autoOpenReplies: true }
+    );
   }
 
   window.clearInterval(readerTypingTimer);
@@ -126,14 +131,16 @@ document.querySelectorAll('.note').forEach(note => {
 });
 
 document.addEventListener('click', event => {
-  if (event.target.closest('.social-actions, .social-replies, .reply-form, .social-song')) return;
-  const note = event.target.closest('.note');
+  const target = event.target?.closest?.('*');
+  if (!target || target.closest('.social-actions, .social-replies, .reply-form, .social-song-row')) return;
+  const note = target.closest('.note');
   if (note) openMessageReader(note);
-});
+}, true);
 
 document.addEventListener('keydown', event => {
-  if (event.target.closest?.('.social-actions, .social-replies, .reply-form, .social-song')) return;
-  const note = event.target.closest?.('.note');
+  const target = event.target?.closest?.('*');
+  if (target?.closest('.social-actions, .social-replies, .reply-form, .social-song-row')) return;
+  const note = target?.closest('.note');
   if (!note || !['Enter', ' '].includes(event.key)) return;
 
   event.preventDefault();
